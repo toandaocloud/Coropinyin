@@ -1087,7 +1087,7 @@
             <div class="flex items-center gap-2">
               <h3 id="librarySectionTitle" class="text-base font-extrabold text-slate-900">Thư Viện Video Luyện Nghe Chép &amp; Shadowing</h3>
             </div>
-            <span id="libraryCountLabel" class="text-xs font-mono font-bold text-slate-500">92 video</span>
+            <span id="libraryCountLabel" class="text-xs font-mono font-bold text-slate-500">510 video</span>
           </div>
           <div id="videoLibraryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
           <div id="loadMoreVideosWrap" class="hidden mt-5 text-center">
@@ -2472,7 +2472,7 @@
       activeCategory: 'all',
       activeLevel: 'all',
       activePlaylist: 'all',
-      visibleLibraryLimit: 18,
+      visibleLibraryLimit: 24,
       searchQuery: '',
       videos: [...safeGetStorage(STORAGE_KEYS.videos, []).filter(v => !isStaleFakeDemoVideo(v))],
       currentVideo: null,
@@ -5585,7 +5585,7 @@ ${errors.join(' | ')}`);
         card.addEventListener('click', () => {
           const pid = card.dataset.playlist;
           state.activePlaylist = (state.activePlaylist === pid) ? 'all' : pid;
-          state.visibleLibraryLimit = 18;
+          state.visibleLibraryLimit = 24;
           if (state.activePlaylist !== 'all') {
             state.activeCategory = 'all';
             document.querySelectorAll('#categoryPillsBar .pill-tab').forEach(b => b.classList.toggle('active', b.dataset.cat === 'all'));
@@ -5626,7 +5626,7 @@ ${errors.join(' | ')}`);
 
       document.getElementById('libraryCountLabel').textContent = `${filtered.length} video`;
 
-      const sliceLimit = Math.max(18, state.visibleLibraryLimit || 18);
+      const sliceLimit = Math.max(24, state.visibleLibraryLimit || 24);
       const visibleList = filtered.slice(0, sliceLimit);
       const loadMoreWrap = document.getElementById('loadMoreVideosWrap');
       const loadMoreBtn = document.getElementById('btnLoadMoreVideos');
@@ -5945,14 +5945,14 @@ ${errors.join(' | ')}`);
       // Library Search, Category Pills, HSK Level Pills, Playlist & Pagination
       document.getElementById('librarySearchInput').addEventListener('input', (e) => {
         state.searchQuery = e.target.value;
-        state.visibleLibraryLimit = 18;
+        state.visibleLibraryLimit = 24;
         renderVideoLibrary(true);
       });
       document.querySelectorAll('#categoryPillsBar .pill-tab').forEach(btn => {
         btn.addEventListener('click', () => {
           state.activeCategory = btn.dataset.cat;
           state.activePlaylist = 'all';
-          state.visibleLibraryLimit = 18;
+          state.visibleLibraryLimit = 24;
           document.querySelectorAll('#categoryPillsBar .pill-tab').forEach(b => b.classList.toggle('active', b === btn));
           renderPlaylistShelf();
           renderVideoLibrary(true);
@@ -5961,14 +5961,14 @@ ${errors.join(' | ')}`);
       document.querySelectorAll('#levelPillsBar .level-pill').forEach(btn => {
         btn.addEventListener('click', () => {
           state.activeLevel = btn.dataset.level;
-          state.visibleLibraryLimit = 18;
+          state.visibleLibraryLimit = 24;
           document.querySelectorAll('#levelPillsBar .level-pill').forEach(b => b.classList.toggle('active', b === btn));
           renderVideoLibrary(true);
         });
       });
       document.getElementById('btnClearPlaylistFilter')?.addEventListener('click', () => {
         state.activePlaylist = 'all';
-        state.visibleLibraryLimit = 18;
+        state.visibleLibraryLimit = 24;
         renderPlaylistShelf();
         renderVideoLibrary(true);
       });
@@ -5979,7 +5979,7 @@ ${errors.join(' | ')}`);
         document.getElementById('playlistShelfTrack')?.scrollBy({ left: 520, behavior: 'smooth' });
       });
       document.getElementById('btnLoadMoreVideos')?.addEventListener('click', () => {
-        state.visibleLibraryLimit = (state.visibleLibraryLimit || 18) + 18;
+        state.visibleLibraryLimit = (state.visibleLibraryLimit || 24) + 24;
         renderVideoLibrary(false);
       });
 

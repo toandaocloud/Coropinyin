@@ -31,6 +31,12 @@ npx --yes vercel --prod --yes
 
 ## Lịch sử phiên bản (Releases)
 
+### `v1.1` — Mở rộng Kho Video lên 510 bài học có sẵn chuẩn CC
+- **Kho 510 Video YouTube có phụ đề tiếng Trung (CC) thật:** Tham khảo nguồn nội dung chất lượng từ Corodomo, NhaiHSK và Baolingo, xác thực phát & phụ đề trực tiếp qua YouTube InnerTube cho toàn bộ **510 video** (cập nhật `public/data/catalog.json` và `lib/curated_ids.js`).
+- **Phân bổ cân đối 10 chủ đề & đầy đủ HSK 1–6:** *Truyện & Thành ngữ (60), Công việc & Kinh doanh (60), Tin tức & Giáo dục (58), Podcast (55), Giao tiếp (52), Công nghệ & AI (51), Vlog đời sống (46), Văn hóa (44), Mới bắt đầu (42), Phim & Giải trí (42)*.
+- **Chuẩn hóa trải nghiệm như dán link YouTube:** Toàn bộ 510 video mở học miễn phí không trừ hạn mức 3 video/ngày, tự động tách 1 câu đơn lẻ + đồng bộ Linglass & Auto-Pause chuẩn xác.
+- **Tối ưu hiển thị lưới video:** Nâng bước phân trang lên 24 video/lượt (`visibleLibraryLimit: 24`) để duyệt kho 510 bài mượt 60fps.
+
 ### `v1.0` — Bản phát hành chuẩn hóa đầu tiên
 - **Giao diện SaaS cao cấp & GSAP 3 (60fps):** Thiết kế Glass-Surface Emerald Mesh, Sidebar tối giản chuẩn Linear/Notion, Dark Cinema Mode (`coropinyin_theme_v1`), hệ thống chuyển động GSAP 3 + ScrollTrigger + Flip tôn trọng `prefers-reduced-motion`.
 - **Kho 88 Video YouTube có sẵn phụ đề tiếng Trung (CC) thật:** Chia thành **9 Playlist tuyển tập**, **12 Chủ đề**, bộ lọc **HSK 1–6** và học miễn phí không trừ hạn mức 3 video/ngày.
