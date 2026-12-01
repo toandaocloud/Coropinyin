@@ -31,6 +31,14 @@ npx --yes vercel --prod --yes
 
 ## Lịch sử phiên bản (Releases)
 
+### `v1.4` — Xử lý dứt điểm lỗi lag, giật màn hình & nhấp nháy con trỏ chuột
+- **Sửa đệ quy vô hạn `openVideoInStudio()` ↔ `switchView('studio')`:** Gán `state.currentVideo = videoObj` trước khi gọi `switchView('studio')`, loại bỏ lần gọi trùng `mountYouTubePlayer()` thứ hai và thêm cờ `__openStudioSeq` chống xung đột khi bấm chuyển nhanh nhiều video.
+- **Tối ưu render DOM trong Phòng Học (`public/index.html`):**
+  - `renderSentenceStrip()` cập nhật O(1) tại chỗ với 1 delegated listener thay vì xóa và dựng lại hàng trăm nút mỗi lần chuyển câu.
+  - `renderBilingualTranscript()` và `generateQuizForCurrentVideo()` chỉ render lười (lazy-render) khi mở đúng tab tương ứng, giới hạn 120 dòng đầu + nút *Xem toàn bộ* và dùng 1 delegated listener.
+  - Tự ngắt vòng lặp dịch nền `batchTranslateSentencesGoogleFree()` ngay khi người dùng chuyển sang video khác; giảm tần suất `startPlaybackWatcher()` xuống 40ms (25Hz) và bỏ qua khi không ở màn hình học.
+  - Loại bỏ `backdrop-blur` thừa trên 72 badge góc ảnh `.video-card` để cuộn trang mượt 60fps.
+
 ### `v1.3` — Trích xuất phụ đề tự phục hồi < 10 giây (Không phụ thuộc Supadata) & Popup tiến trình
 - **Nâng cấp `api/youtube_extract.js` tốc độ < 8,5 giây & tự phục hồi:**
   - Tự động phát hiện & xoay vòng các node Invidious HTTPS khỏe mạnh từ `api.invidious.io` (`getHealthyInvidiousHosts()` cache 15 phút), kết hợp đua song song đồng thời với InnerTube (`ANDROID` + `IOS`), Watch Page `captionTracks` (`tryWatchPageCaptions()`), Custom Backend (`7,5s`), Piped và Supabase Shared Cache (`video_transcripts` cho 10.000+ user dùng chung chỉ mất < 150ms).

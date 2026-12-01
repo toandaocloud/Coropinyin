@@ -4229,7 +4229,7 @@ ${errors.join(' | ')}`);
     function startPlaybackWatcher() {
       if (state.pollTimer) clearInterval(state.pollTimer);
       state.pollTimer = setInterval(() => {
-        if (!state.currentVideo) return;
+        if (state.activeView !== 'studio' || !state.currentVideo) return;
         const sents = state.currentVideo.sentences || [];
         const sent = sents[state.currentSentenceIdx];
         if (!sent) return;
@@ -4322,7 +4322,7 @@ ${errors.join(' | ')}`);
             if (cLbl) cLbl.textContent = `Câu ${activeIdx + 1} / ${sents.length}`;
           }
         }
-      }, 25);
+      }, 40);
     }
 
     function seekAndPlay(sec, targetIdx = null) {
@@ -4403,31 +4403,46 @@ ${errors.join(' | ')}`);
     }
 
     let __openingCuratedId = null;
+    let __openStudioSeq = 0;
     async function openVideoInStudio(videoObj) {
       if (!videoObj) return;
+      const seq = ++__openStudioSeq;
       const needsFetch = (!Array.isArray(videoObj.sentences) || !videoObj.sentences.length) && !!videoObj.videoId;
 
-      // Frame-0 instant switch to Study Studio + mount YouTube player immediately so there is ZERO wait!
+      // Set currentVideo BEFORE switchView('studio') to prevent infinite recursive switchView -> openVideoInStudio!
+      state.currentVideo = videoObj;
+      state.isLocalMedia = !!videoObj.isLocalMedia;
+
+      // Frame-0 instant switch to Study Studio + mount player ONCE
       switchView('studio');
       document.getElementById('studioVideoTitle').textContent = videoObj.title || 'Đang mở bài học...';
       if (needsFetch && !__transcriptCache.has(videoObj.videoId)) {
         const cntEl = document.getElementById('studioSentenceCounter');
         const stripEl = document.getElementById('studioSentenceStrip');
         if (cntEl) cntEl.textContent = 'Đang tải phụ đề...';
-        if (stripEl) stripEl.innerHTML = '<span class="text-xs text-slate-400 font-medium">⏳ Đang tải nhanh phụ đề tiếng Trung chuẩn gốc...</span>';
+        if (stripEl) {
+          stripEl.dataset.vidKey = '';
+          stripEl.innerHTML = '<span class="text-xs text-slate-400 font-medium">⏳ Đang tải nhanh phụ đề tiếng Trung chuẩn gốc...</span>';
+        }
       }
-      if (videoObj.videoId && !videoObj.isLocalMedia) {
-        const earlyIdx = Math.max(0, Number(videoObj.lastSentenceIdx) || 0);
-        const earlyStart = Array.isArray(videoObj.sentences) ? (Number(videoObj.sentences[earlyIdx]?.start) || 0) : 0;
+      const earlyIdx = Math.max(0, Number(videoObj.lastSentenceIdx) || 0);
+      const earlyStart = Array.isArray(videoObj.sentences) ? (Number(videoObj.sentences[earlyIdx]?.start) || 0) : 0;
+      if (state.isLocalMedia && videoObj.localMediaUrl) {
+        const localEl = document.getElementById('localVideoPlayer');
+        const mountEl = document.getElementById('ytPlayerMount');
+        mountEl.classList.add('hidden');
+        localEl.classList.remove('hidden');
+        localEl.src = videoObj.localMediaUrl;
+      } else if (videoObj.videoId) {
         mountYouTubePlayer(videoObj.videoId, earlyStart);
       }
 
       if (needsFetch) {
-        if (__openingCuratedId === videoObj.id) return;
         __openingCuratedId = videoObj.id;
         try {
           if (videoObj.hasExternalTranscript) {
             const cachedSents = __transcriptCache.get(videoObj.videoId) || await prefetchVideoTranscript(videoObj.videoId);
+            if (seq !== __openStudioSeq) return;
             if (Array.isArray(cachedSents) && cachedSents.length) {
               videoObj.sentences = cachedSents;
               videoObj.sentenceCount = cachedSents.length;
@@ -4440,6 +4455,7 @@ ${errors.join(' | ')}`);
               headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
               body: JSON.stringify({ videoId: videoObj.videoId, curated: true })
             });
+            if (seq !== __openStudioSeq) return;
             const exData = await exRes.json().catch(() => ({}));
             if (exRes.ok && Array.isArray(exData.sentences) && exData.sentences.length) {
               videoObj.sentences = exData.sentences;
@@ -4451,12 +4467,14 @@ ${errors.join(' | ')}`);
             }
           }
         } catch (err) {
-          showToast('Lỗi kết nối khi tải phụ đề bài học. Vui lòng thử lại!', 'error');
+          if (seq === __openStudioSeq) showToast('Lỗi kết nối khi tải phụ đề bài học. Vui lòng thử lại!', 'error');
           return;
         } finally {
-          __openingCuratedId = null;
+          if (seq === __openStudioSeq) __openingCuratedId = null;
         }
       }
+
+      if (seq !== __openStudioSeq) return;
 
       if (!videoObj._singleSentNormalized && Array.isArray(videoObj.sentences) && videoObj.sentences.length) {
         const splitSents = splitIntoSingleSentences(videoObj.sentences);
@@ -4467,7 +4485,6 @@ ${errors.join(' | ')}`);
         videoObj._singleSentNormalized = true;
       }
 
-      state.currentVideo = videoObj;
       const totalSents = Array.isArray(videoObj.sentences) ? videoObj.sentences.length : 0;
       const resumeIdx = Math.max(0, Math.min(Math.max(0, totalSents - 1), Number(videoObj.lastSentenceIdx) || 0));
       state.currentSentenceIdx = resumeIdx;
@@ -4477,7 +4494,6 @@ ${errors.join(' | ')}`);
       state.autoPauseArmed = true;
       state.autoPausedIdx = -1;
       state.pauseHoldUntil = 0;
-      state.isLocalMedia = !!videoObj.isLocalMedia;
       state.loopA = null;
       state.loopB = null;
       state.loopABActive = false;
@@ -4487,32 +4503,19 @@ ${errors.join(' | ')}`);
       const vidKey = videoObj.videoId || videoObj.id;
       state.lgPrefs.syncOffset = getVideoSyncOffset(vidKey);
       applyLinglassPrefs();
-
-      switchView('studio');
       document.getElementById('studioVideoTitle').textContent = videoObj.title;
-
-      const startSec = Number(videoObj.sentences?.[resumeIdx]?.start) || 0;
-      if (state.isLocalMedia && videoObj.localMediaUrl) {
-        const localEl = document.getElementById('localVideoPlayer');
-        const mountEl = document.getElementById('ytPlayerMount');
-        mountEl.classList.add('hidden');
-        localEl.classList.remove('hidden');
-        localEl.src = videoObj.localMediaUrl;
-      } else if (videoObj.videoId) {
-        mountYouTubePlayer(videoObj.videoId, startSec);
-      }
 
       startPlaybackWatcher();
       renderSentenceStrip();
       renderCurrentSentenceWorkspace();
-      renderBilingualTranscript();
-      generateQuizForCurrentVideo();
+      if (state.studioTab === 'transcript') renderBilingualTranscript();
+      if (state.studioTab === 'quiz') generateQuizForCurrentVideo();
       scheduleCloudVideoSave(videoObj);
       // Auto-translate untranslated Chinese sentences via Free Google Translate in background (works with 0 API keys!)
       batchTranslateSentencesGoogleFree(videoObj).then((cnt) => {
         if (cnt > 0 && state.currentVideo && state.currentVideo.id === videoObj.id) {
-          renderBilingualTranscript();
-          generateQuizForCurrentVideo();
+          if (state.studioTab === 'transcript') renderBilingualTranscript();
+          if (state.studioTab === 'quiz') generateQuizForCurrentVideo();
           scheduleCloudVideoSave(videoObj);
         }
       });
@@ -4530,28 +4533,49 @@ ${errors.join(' | ')}`);
       document.getElementById('navStudioBadge').textContent = `${done}/${total}`;
       if (typeof CoroMotion !== 'undefined') CoroMotion.animateProgressFill(document.getElementById('studioProgressBarFill'), pct);
 
-      strip.innerHTML = state.currentVideo.sentences.map((s, idx) => {
+      if (!strip.dataset.delegated) {
+        strip.dataset.delegated = '1';
+        strip.addEventListener('click', (e) => {
+          const btn = e.target.closest('.strip-idx-btn');
+          if (!btn || !state.currentVideo) return;
+          state.currentSentenceIdx = Number(btn.dataset.idx);
+          state.currentVideo.lastSentenceIdx = state.currentSentenceIdx;
+          scheduleCloudVideoSave(state.currentVideo);
+          renderSentenceStrip();
+          renderCurrentSentenceWorkspace();
+          playCurrentClip();
+        });
+      }
+
+      const vidKey = `${state.currentVideo.id}:${total}`;
+      if (strip.dataset.vidKey !== vidKey) {
+        strip.dataset.vidKey = vidKey;
+        strip.innerHTML = state.currentVideo.sentences.map((s, idx) => {
+          const active = idx === state.currentSentenceIdx;
+          const st = prog[idx];
+          let cls = 'bg-slate-100 text-slate-700 border-slate-200 hover:border-slate-300';
+          if (st === 'ok') cls = 'bg-emerald-100 text-emerald-800 border-emerald-300';
+          else if (st === 'err') cls = 'bg-rose-100 text-rose-800 border-rose-300';
+          if (active) cls = 'bg-emerald-600 text-white border-emerald-600 shadow-xs';
+          return `<button type="button" class="strip-idx-btn px-2.5 py-1 rounded-lg border text-xs font-mono font-bold transition ${cls}" data-idx="${idx}">${idx + 1}${st === 'ok' ? '✓' : ''}</button>`;
+        }).join('');
+        return;
+      }
+
+      const btns = strip.children;
+      for (let idx = 0; idx < btns.length; idx++) {
+        const btn = btns[idx];
         const active = idx === state.currentSentenceIdx;
         const st = prog[idx];
         let cls = 'bg-slate-100 text-slate-700 border-slate-200 hover:border-slate-300';
         if (st === 'ok') cls = 'bg-emerald-100 text-emerald-800 border-emerald-300';
         else if (st === 'err') cls = 'bg-rose-100 text-rose-800 border-rose-300';
         if (active) cls = 'bg-emerald-600 text-white border-emerald-600 shadow-xs';
-        return `<button type="button" class="strip-idx-btn px-2.5 py-1 rounded-lg border text-xs font-mono font-bold transition ${cls}" data-idx="${idx}">${idx + 1}${st === 'ok' ? '✓' : ''}</button>`;
-      }).join('');
-
-      strip.querySelectorAll('.strip-idx-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.currentSentenceIdx = Number(btn.dataset.idx);
-          if (state.currentVideo) {
-            state.currentVideo.lastSentenceIdx = state.currentSentenceIdx;
-            scheduleCloudVideoSave(state.currentVideo);
-          }
-          renderSentenceStrip();
-          renderCurrentSentenceWorkspace();
-          playCurrentClip();
-        });
-      });
+        const wantCls = `strip-idx-btn px-2.5 py-1 rounded-lg border text-xs font-mono font-bold transition ${cls}`;
+        if (btn.className !== wantCls) btn.className = wantCls;
+        const wantTxt = `${idx + 1}${st === 'ok' ? '✓' : ''}`;
+        if (btn.textContent !== wantTxt) btn.textContent = wantTxt;
+      }
     }
 
     function renderCurrentSentenceWorkspace() {
@@ -4699,10 +4723,12 @@ ${errors.join(' | ')}`);
       };
       const CHUNK = 40;
       for (let i = 0; i < targetList.length; i += CHUNK) {
+        if (state.currentVideo && state.currentVideo.id !== videoObj.id) break;
         const batch = targetList.slice(i, i + CHUNK);
         let usedBatch = false;
         if (typeof window.__cloudTranslateBatch === 'function') {
           const outArr = await window.__cloudTranslateBatch(batch.map(item => item.s.hz));
+          if (state.currentVideo && state.currentVideo.id !== videoObj.id) break;
           if (Array.isArray(outArr) && outArr.length === batch.length) {
             batch.forEach((item, k) => {
               const v = String(outArr[k] || '').trim();
@@ -4714,6 +4740,7 @@ ${errors.join(' | ')}`);
         if (!usedBatch) {
           // Per-sentence fallback (still strictly 1:1), 5 in flight at a time
           for (let j = 0; j < batch.length; j += 5) {
+            if (state.currentVideo && state.currentVideo.id !== videoObj.id) break;
             const sub = batch.slice(j, j + 5);
             await Promise.all(sub.map(async (item) => {
               if (item.s.vi) return;
@@ -4724,6 +4751,7 @@ ${errors.join(' | ')}`);
         } else {
           // Fill any line the batch left empty, one by one
           for (const item of batch) {
+            if (state.currentVideo && state.currentVideo.id !== videoObj.id) break;
             if (!item.s.vi) {
               const one = await googleTranslateFree(item.s.hz);
               if (one) { item.s.vi = one; translatedCount++; }
@@ -4731,6 +4759,7 @@ ${errors.join(' | ')}`);
           }
         }
         refreshUi();
+        await new Promise(r => setTimeout(r, 120));
       }
       // Persist translations into the saved library copy so reopening the
       // video never re-translates (and never costs another request).
@@ -5279,7 +5308,7 @@ ${errors.join(' | ')}`);
     // =========================================================================
     // 7. BILINGUAL TRANSCRIPT & QUIZ
     // =========================================================================
-    function renderBilingualTranscript() {
+    function renderBilingualTranscript(showAll = false) {
       const listEl = document.getElementById('bilingualTranscriptList');
       if (!listEl || !state.currentVideo) return;
       const q = (document.getElementById('transcriptSearchInput').value || '').trim().toLowerCase();
@@ -5288,14 +5317,44 @@ ${errors.join(' | ')}`);
       const showBoi = document.getElementById('chkSubShowBoi').checked;
       const showVi = document.getElementById('chkSubShowVi').checked;
 
-      listEl.innerHTML = state.currentVideo.sentences.map((s, idx) => {
+      if (!listEl.dataset.delegated) {
+        listEl.dataset.delegated = '1';
+        listEl.addEventListener('click', (e) => {
+          const jumpBtn = e.target.closest('.sub-jump-btn');
+          if (jumpBtn) {
+            state.currentSentenceIdx = Number(jumpBtn.dataset.idx);
+            renderSentenceStrip();
+            renderCurrentSentenceWorkspace();
+            playCurrentClip();
+            return;
+          }
+          const dictBtn = e.target.closest('.sub-dict-btn');
+          if (dictBtn) {
+            state.currentSentenceIdx = Number(dictBtn.dataset.idx);
+            switchStudioTab('dictation');
+            renderSentenceStrip();
+            renderCurrentSentenceWorkspace();
+            playCurrentClip();
+            return;
+          }
+          if (e.target.closest('#btnShowAllTranscript')) {
+            renderBilingualTranscript(true);
+          }
+        });
+      }
+
+      const allSents = state.currentVideo.sentences || [];
+      const maxRows = (showAll || q) ? allSents.length : 120;
+      const rows = [];
+      for (let idx = 0; idx < allSents.length && rows.length < maxRows; idx++) {
+        const s = allSents[idx];
         const chars = analyzeChineseSentence(s.hz);
         const pyLine = chars.map(c => c.pinyinTone).join(' ');
         const boiLine = chars.map(c => c.boi).join(' ');
         const viLine = s.vi || guessLocalVietnamese(s.hz);
-        if (q && !(s.hz + ' ' + pyLine + ' ' + viLine).toLowerCase().includes(q)) return '';
+        if (q && !(s.hz + ' ' + pyLine + ' ' + viLine).toLowerCase().includes(q)) continue;
         const isCurrent = idx === state.currentSentenceIdx;
-        return `
+        rows.push(`
           <div class="p-3 rounded-xl border ${isCurrent ? 'border-emerald-500 bg-emerald-50/60' : 'border-slate-200 bg-white'} flex items-start justify-between gap-3">
             <div class="space-y-1 min-w-0 flex-1">
               <div class="flex items-center gap-2">
@@ -5309,26 +5368,13 @@ ${errors.join(' | ')}`);
             </div>
             <button type="button" class="sub-dict-btn coro-btn coro-btn-outline px-2.5 py-1.5 text-xs shrink-0" data-idx="${idx}">⌨️ Chép</button>
           </div>
-        `;
-      }).join('');
+        `);
+      }
 
-      listEl.querySelectorAll('.sub-jump-btn').forEach(b => {
-        b.addEventListener('click', () => {
-          state.currentSentenceIdx = Number(b.dataset.idx);
-          renderSentenceStrip();
-          renderCurrentSentenceWorkspace();
-          playCurrentClip();
-        });
-      });
-      listEl.querySelectorAll('.sub-dict-btn').forEach(b => {
-        b.addEventListener('click', () => {
-          state.currentSentenceIdx = Number(b.dataset.idx);
-          switchStudioTab('dictation');
-          renderSentenceStrip();
-          renderCurrentSentenceWorkspace();
-          playCurrentClip();
-        });
-      });
+      if (!showAll && !q && allSents.length > 120) {
+        rows.push(`<button id="btnShowAllTranscript" type="button" class="w-full py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-extrabold text-emerald-700 transition">Xem toàn bộ ${allSents.length} câu phụ đề ↓</button>`);
+      }
+      listEl.innerHTML = rows.join('');
     }
 
     function generateQuizForCurrentVideo() {
@@ -5811,9 +5857,9 @@ ${errors.join(' | ')}`);
                 ? `<img src="${thumb}" alt="${escapeHtml(v.title)}" class="thumb-img w-full h-full object-cover" loading="lazy" />`
                 : `<div class="thumb-img w-full h-full flex items-center justify-center text-white text-2xl font-extrabold bg-gradient-to-br from-emerald-600 to-teal-700">🎧 Audio / Video</div>`}
               <div class="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-transparent to-black/20 pointer-events-none"></div>
-              <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-slate-950/60 backdrop-blur-md border border-white/20 text-white text-[10px] font-bold tracking-wide">${escapeHtml(v.level)}</span>
-              ${hasResume ? `<span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-amber-500/95 backdrop-blur-sm text-white text-[10px] font-mono font-extrabold shadow-xs">${pct}% • Câu ${Math.min(total || 1, (Number(v.lastSentenceIdx) || 0) + 1)}</span>` : `<span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-emerald-600/85 backdrop-blur-sm text-white text-[9.5px] font-bold">${escapeHtml(v.category || 'YouTube')}</span>`}
-              <span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-slate-950/70 backdrop-blur-md border border-white/15 text-white text-[10px] font-mono font-semibold">${escapeHtml(v.views)} • ${escapeHtml(v.duration)}</span>
+              <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-slate-950/75 border border-white/20 text-white text-[10px] font-bold tracking-wide">${escapeHtml(v.level)}</span>
+              ${hasResume ? `<span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-amber-500/95 text-white text-[10px] font-mono font-extrabold shadow-xs">${pct}% • Câu ${Math.min(total || 1, (Number(v.lastSentenceIdx) || 0) + 1)}</span>` : `<span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-emerald-600/90 text-white text-[9.5px] font-bold">${escapeHtml(v.category || 'YouTube')}</span>`}
+              <span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-slate-950/75 border border-white/15 text-white text-[10px] font-mono font-semibold">${escapeHtml(v.views)} • ${escapeHtml(v.duration)}</span>
               <div class="hover-play-orb absolute inset-0 flex items-center justify-center pointer-events-none">
                 <div class="w-11 h-11 rounded-full bg-emerald-500/95 text-white shadow-lg flex items-center justify-center border border-white/40">
                   <svg class="w-5 h-5 translate-x-0.5" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
@@ -5895,7 +5941,7 @@ ${errors.join(' | ')}`);
         if (activeNavBtn) CoroMotion.moveVerticalIndicator('sidebarNav', 'sidebarNavIndicator', activeNavBtn);
         requestAnimationFrame(() => CoroMotion.refreshIndicators(false));
       }
-      if (viewName === 'studio' && !state.currentVideo && state.videos.length) {
+      if (viewName === 'studio' && !state.currentVideo && !__openingCuratedId && state.videos.length) {
         openVideoInStudio(state.videos[0]);
       }
       if (viewName === 'vocab') renderVocabView();
@@ -5940,6 +5986,7 @@ ${errors.join(' | ')}`);
         CoroMotion.moveHorizontalIndicator('studioTabTrack', 'studioTabIndicator', activeBtn);
       }
       if (tab === 'transcript') renderBilingualTranscript();
+      if (tab === 'quiz') generateQuizForCurrentVideo();
     }
 
     function updateABLoopUI() {
