@@ -819,40 +819,6 @@ async function main() {
     console.log(`PASS: Verified ${catalog.length} unique 100% instant-open static Chinese transcripts`);
   });
 
-  // -------------------------------------------------------------------------
-  // 6. All-in-One Learning Hub Assets & Module Integrity (v1.8)
-  // -------------------------------------------------------------------------
-  await runSection('6. All-in-One Learning Hub Assets & Module Integrity', async () => {
-    const hubJsPath = path.join(ROOT, 'public', 'js', 'learning_hub.js');
-    assert.equal(fs.existsSync(hubJsPath), true, 'Missing public/js/learning_hub.js');
-    execFileSync(process.execPath, ['--check', hubJsPath], { stdio: 'pipe' });
-
-    const html = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
-    for (const marker of ['view-reading', 'view-speaking', 'view-exam', '/js/learning_hub.js', 'CoroBridge']) {
-      assert.equal(html.includes(marker), true, `Frontend missing v1.8 Learning Hub marker: ${marker}`);
-    }
-
-    const hskVocab = JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', 'hsk_vocab.json'), 'utf8'));
-    assert.ok(Array.isArray(hskVocab) && hskVocab.length >= 150, `Expected >= 150 HSK vocab items, got ${hskVocab.length}`);
-    for (const lv of [1, 2, 3, 4, 5, 6]) {
-      assert.ok(hskVocab.some(w => w.hsk === lv), `hsk_vocab.json missing HSK ${lv}`);
-    }
-
-    const readings = JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', 'readings.json'), 'utf8'));
-    assert.ok(Array.isArray(readings) && readings.length >= 12, `Expected >= 12 reading articles, got ${readings.length}`);
-
-    const dialogues = JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', 'dialogues.json'), 'utf8'));
-    assert.ok(Array.isArray(dialogues) && dialogues.length >= 10, `Expected >= 10 speaking dialogues, got ${dialogues.length}`);
-
-    const exams = JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'data', 'hsk_exams.json'), 'utf8'));
-    assert.ok(Array.isArray(exams) && exams.length >= 6, `Expected >= 6 HSK exams, got ${exams.length}`);
-    for (const ex of exams) {
-      assert.ok(Array.isArray(ex.questions) && ex.questions.length >= 12, `Exam ${ex.id} must have >= 12 questions`);
-    }
-
-    console.log(`PASS: Verified Learning Hub (${hskVocab.length} HSK words, ${readings.length} readings, ${dialogues.length} dialogues, ${exams.length} HSK exams)`);
-  });
-
   console.log('\nALL SAAS VERIFICATION CHECKS PASSED SUCCESSFULLY!');
 }
 

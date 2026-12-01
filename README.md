@@ -31,19 +31,6 @@ npx --yes vercel --prod --yes
 
 ## Lịch sử phiên bản (Releases)
 
-### `v1.8` — Nền Tảng Học Tiếng Trung Toàn Diện (HSK 1–6, SRS, Đọc Báo Mặc Độc, Giao Tiếp Roleplay & Thi Thử HSK)
-- **Kho Từ Vựng HSK 1–6, SRS Ngắt Quãng & 4 Game Nhớ Từ ([public/data/hsk_vocab.json](public/data/hsk_vocab.json), [public/js/learning_hub.js](public/js/learning_hub.js)):**
-  - Bộ 150+ từ vựng HSK 1–6 đầy đủ Hán tự, Pinyin, Hán-Việt, Đọc bồi, Nghĩa Việt, câu ví dụ & nút nghe TTS chuẩn; nạp nhanh 10 từ vào Sổ SRS đồng bộ đám mây Supabase.
-  - Bổ sung lịch ôn tập ngắt quãng SRS (`Quên 10p`, `Khó 1 ngày`, `Tốt 3 ngày`, `Dễ 7 ngày`) và 4 chế độ game tương tác: **Trắc nghiệm Nghĩa**, **Gõ Pinyin không dấu**, **Ghép cặp Hán–Việt**, **Lật thẻ nhanh**.
-- **Đọc Báo & Truyện Song Ngữ phong cách Mặc Độc ([public/data/readings.json](public/data/readings.json)):**
-  - 12 bài đọc phân cấp HSK 1–6 kèm nút ẩn/hiện Pinyin, dịch Việt từng đoạn, nghe đọc toàn bài TTS, bài tập đọc hiểu 3 câu và **chạm trực tiếp vào bất kỳ chữ Hán nào để tra từ điển tức thì & lưu vào Sổ Từ SRS**.
-- **Giao Tiếp Thực Tế & AI Roleplay Luyện Nói ([public/data/dialogues.json](public/data/dialogues.json)):**
-  - 10 tình huống giao tiếp HSK 1–5 (Chào hỏi, Gọi món, Mua sắm, Hỏi đường, Khách sạn, Sân bay, Khám bệnh, Phỏng vấn, Công sở, Thương mại), đóng vai B chấm điểm phát âm từng chữ qua Micro (`SpeechRecognition zh-CN`) & tích hợp AI Coach (`/api/ai-proxy`).
-- **Trung Tâm Luyện Thi HSK 1–6 ([public/data/hsk_exams.json](public/data/hsk_exams.json)):**
-  - 6 đề thi thử bấm giờ (72 câu hỏi) đủ 3 kỹ năng **Nghe hiểu (TTS) • Đọc hiểu • Ngữ pháp**, chấm điểm tự động theo từng phần, huy hiệu Đạt (`>= 60%`) và giải thích chi tiết bằng tiếng Việt.
-- **Nâng cấp UI/UX & Thanh Điều Hướng Toàn Diện ([public/index.html](public/index.html)):**
-  - Thanh Quick Learning Hub 4 module + điểm XP ngay trên Trang chủ, sidebar 7 mục gọn gàng, tương thích Light Emerald & Dark Cinema, giữ nguyên 100% logic Nghe chép 1-câu, 182 video mở tức thì và trích xuất YouTube `< 10s`.
-
 ### `v1.7` — Trích xuất YouTube < 10 Giây (Gemini Flash Song Song + Invidious + Cache) & Kho 182 Video Mở Tức Thì
 - **Động cơ trích xuất YouTube `< 10s` không gián đoạn ([api/youtube_extract.js](api/youtube_extract.js)):**
   - Đua song song Render / InnerTube / WatchPage / Invidious / Piped cùng **Gemini YouTube AI (`tryGeminiYouTubeExtract`)** (`gemini-2.5-flash-lite` + `gemini-2.0-flash` chạy song song sau `250ms` head-start, `thinkingBudget: 0`, cap `9.5s`), xử lý cả video không có phụ đề hoặc phụ đề bị YouTube giới hạn, sau đó tự động tải nối tiếp phần còn lại dưới nền qua `mode=extend_gemini` và lưu cache dùng chung lên Supabase `video_transcripts`.
