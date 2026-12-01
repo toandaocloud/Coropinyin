@@ -1087,7 +1087,7 @@
             <div class="flex items-center gap-2">
               <h3 id="librarySectionTitle" class="text-base font-extrabold text-slate-900">Thư Viện Video Luyện Nghe Chép &amp; Shadowing</h3>
             </div>
-            <span id="libraryCountLabel" class="text-xs font-mono font-bold text-slate-500">510 video</span>
+            <span id="libraryCountLabel" class="text-xs font-mono font-bold text-slate-500">78 video</span>
           </div>
           <div id="videoLibraryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
           <div id="loadMoreVideosWrap" class="hidden mt-5 text-center">
@@ -2549,6 +2549,7 @@
       localMediaUrl: null,
       ytPlayer: null,
       ytReady: false,
+      ytPlayerReady: false,
       pollTimer: null,
       isRecording: false,
       recognition: null,
@@ -4130,7 +4131,7 @@ ${errors.join(' | ')}`);
         return;
       }
 
-      if (state.ytPlayer && typeof state.ytPlayer.loadVideoById === 'function') {
+      if (state.ytPlayer && state.ytPlayerReady && typeof state.ytPlayer.cueVideoById === 'function') {
         try {
           state.clockTrack = { lastRawTime: -1, lastPerfMs: 0 };
           state.ytPlayer.cueVideoById({ videoId, startSeconds: safeStart });
@@ -4139,6 +4140,11 @@ ${errors.join(' | ')}`);
         } catch (e) {}
       }
 
+      if (state.ytPlayer) {
+        try { state.ytPlayer.destroy(); } catch (e) {}
+        state.ytPlayer = null;
+      }
+      state.ytPlayerReady = false;
       mountEl.innerHTML = '<div id="ytInnerTarget"></div>';
       const pVars = { rel: 0, modestbranding: 1, cc_load_policy: 0, playsinline: 1 };
       if (safeStart > 0) pVars.start = safeStart;
@@ -4152,6 +4158,7 @@ ${errors.join(' | ')}`);
         events: {
           onReady: (ev) => {
             try {
+              state.ytPlayerReady = true;
               const ifr = ev.target.getIframe && ev.target.getIframe();
               if (ifr) ifr.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
               ev.target.setPlaybackRate(state.playbackSpeed);
@@ -4669,6 +4676,10 @@ ${errors.join(' | ')}`);
             __gtransCache.set(clean, cloudOut);
             return cloudOut;
           }
+        }
+        // On hosted HTTP/HTTPS without desktop local proxy, never hit translate.googleapis.com directly from browser (causes CORS console errors)
+        if (window.location.protocol.startsWith('http') && typeof window.__aiLocalProxyFetch !== 'function') {
+          return '';
         }
         const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=zh-CN&tl=vi&dt=t&q=${encodeURIComponent(clean)}`;
         let res;

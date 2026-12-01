@@ -31,6 +31,13 @@ npx --yes vercel --prod --yes
 
 ## Lịch sử phiên bản (Releases)
 
+### `v1.5` — Kho 78 video chuẩn 100% mở tức thì (0 lỗi) & Sửa dứt điểm trình phát/console
+- **Chuẩn hóa `public/data/catalog.json` & `lib/curated_ids.js` về 78 bài học đã tải sẵn phụ đề tĩnh 1-câu (`public/data/transcripts/`):** Phủ đều cả 10 chủ đề (*Mới bắt đầu: 10, Giao tiếp: 14, Podcast: 9, Vlog đời sống: 7, Truyện & Thành ngữ: 10, Văn hóa: 6, Công việc & Kinh doanh: 5, Công nghệ & AI: 7, Tin tức & Giáo dục: 7, Phim & Giải trí: 3*), loại bỏ hoàn toàn các bài chưa có sẵn JSON để **100% video trong kho mở `< 50ms` và không bao giờ lỗi `ALL_SOURCES_BLOCKED`**.
+- **Nâng cấp `api/youtube_extract.js` cho link dán ngoài:** Tăng timeout `tryInvidious()` lên `7.5s` và giới hạn `Promise.race` lên `11.5s` để giữ được các node Invidious khỏe mạnh phản hồi chậm hơn.
+- **Sửa dứt điểm lỗi đen/trống trình phát khi chuyển bài & lỗi CORS console (`public/index.html`):**
+  - Thêm cờ `state.ytPlayerReady` trong `mountYouTubePlayer()` để chỉ gọi `cueVideoById()` khi player đã sẵn sàng, nếu chưa thì hủy sạch player cũ và tạo mới.
+  - Ngăn `googleTranslateFree()` gọi thẳng `translate.googleapis.com` từ trình duyệt trên bản web HTTPS (tránh lỗi CORS console khi `/api/translate` lỗi), giữ nguyên fallback qua local proxy cho bản desktop.
+
 ### `v1.4` — Xử lý dứt điểm lỗi lag, giật màn hình & nhấp nháy con trỏ chuột
 - **Sửa đệ quy vô hạn `openVideoInStudio()` ↔ `switchView('studio')`:** Gán `state.currentVideo = videoObj` trước khi gọi `switchView('studio')`, loại bỏ lần gọi trùng `mountYouTubePlayer()` thứ hai và thêm cờ `__openStudioSeq` chống xung đột khi bấm chuyển nhanh nhiều video.
 - **Tối ưu render DOM trong Phòng Học (`public/index.html`):**

@@ -372,7 +372,7 @@ async function tryCustomBackend(videoId, base) {
 async function tryInvidious(videoId, host) {
   const r = await fetch(`${host}/api/v1/captions/${videoId}`, {
     headers: { Accept: 'application/json', 'User-Agent': UA_BROWSER },
-    signal: AbortSignal.timeout(5500),
+    signal: AbortSignal.timeout(7500),
   });
   if (!r.ok) throw new Error('invidious status ' + r.status);
   const d = await r.json();
@@ -383,13 +383,13 @@ async function tryInvidious(videoId, host) {
   const lang = trackLang(chosen);
 
   if (/^(zh|cmn|yue)/i.test(lang)) {
-    const sentences = normalizeSentences(await fetchTrackPayload(capUrl, 5500));
+    const sentences = normalizeSentences(await fetchTrackPayload(capUrl, 7500));
     if (isMostlyChinese(sentences)) {
       return { title: '', lang: lang || 'zh-Hans', sentences, source: 'invidious' };
     }
   }
 
-  const rawSegs = await fetchTrackPayload(capUrl, 5500);
+  const rawSegs = await fetchTrackPayload(capUrl, 7500);
   if (rawSegs.length) {
     const zhSegs = normalizeSentences(await translateSegmentsToZh(rawSegs, lang));
     if (isMostlyChinese(zhSegs)) {
@@ -617,7 +617,7 @@ export default async function handler(req, res) {
       return res.status(200).json(updatedQuota ? { ...winner, quota: updatedQuota } : { ...winner, curated: true });
     }
 
-    // 3. Layer 1 + Layer 2 raced in parallel with self-healing Invidious mirrors (< 8.5s cap)
+    // 3. Layer 1 + Layer 2 raced in parallel with self-healing Invidious mirrors (< 11.5s cap)
     let noCaptions = false;
     const bases = customBackendBases();
     const invHosts = await getHealthyInvidiousHosts();
@@ -631,7 +631,7 @@ export default async function handler(req, res) {
     try {
       const raceWin = await Promise.race([
         Promise.any(racers),
-        new Promise((_, reject) => setTimeout(() => reject(new Error('RACE_TIMEOUT')), 8500)),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('RACE_TIMEOUT')), 11500)),
       ]);
       if (raceWin && isMostlyChinese(raceWin.sentences)) {
         winner = raceWin;
