@@ -18,6 +18,7 @@ import {
   pickBestChineseTrack,
   trackLang,
 } from '../lib/transcript_utils.js';
+import { translateBatchLines } from '../lib/translate_utils.js';
 import { getCachedTranscript, saveCachedTranscript } from '../lib/supabase.js';
 import { checkVideoAllowed, recordVideoUsage } from '../lib/quota.js';
 import { CURATED_VIDEO_IDS } from '../lib/curated_ids.js';
@@ -130,23 +131,6 @@ function isSegmentStrongZh(text) {
   return hanzi > 0 && (hanzi / compact.length) >= 0.4;
 }
 
-async function translateSingleGtx(text, sl) {
-  const clean = String(text || '').replace(/[\r\n]+/g, ' ').trim();
-  if (!clean) return '';
-  try {
-    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(sl)}&tl=zh-CN&dt=t&q=${encodeURIComponent(clean)}`;
-    const r = await fetch(url, {
-      headers: { 'User-Agent': UA_BROWSER },
-      signal: AbortSignal.timeout(6000),
-    });
-    if (!r.ok) return '';
-    const data = await r.json();
-    return Array.isArray(data?.[0]) ? data[0].map(s => s?.[0] || '').join('').trim() : '';
-  } catch {
-    return '';
-  }
-}
-
 async function translateSegmentsToZh(segments, srcLang) {
   const sl = (srcLang || 'auto').split('-')[0] || 'auto';
   const list = (Array.isArray(segments) ? segments : []).slice(0, 450);
@@ -157,55 +141,24 @@ async function translateSegmentsToZh(segments, srcLang) {
   for (let i = 0; i < list.length; i++) {
     const seg = list[i];
     if (isSegmentStrongZh(seg?.hz)) {
-      out[i] = { start: seg.start, end: seg.end, hz: seg.hz };
+      out[i] = { start: seg.start, end: seg.end, hz: seg.hz, vi: seg.vi || '' };
     } else {
       const cleaned = String(seg?.hz || '').replace(/[\r\n]+/g, ' ').trim();
       if (cleaned) todo.push({ idx: i, seg, text: cleaned });
     }
   }
 
-  const chunks = [];
-  for (let i = 0; i < todo.length; i += 10) {
-    chunks.push(todo.slice(i, i + 10));
-  }
-
-  let next = 0;
-  async function worker() {
-    while (next < chunks.length) {
-      const chunk = chunks[next++];
-      let mapped = null;
-      try {
-        const joined = chunk.map(c => c.text).join('\n');
-        const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(sl)}&tl=zh-CN&dt=t&q=${encodeURIComponent(joined)}`;
-        const r = await fetch(url, {
-          headers: { 'User-Agent': UA_BROWSER },
-          signal: AbortSignal.timeout(8000),
-        });
-        if (r.ok) {
-          const data = await r.json();
-          const full = Array.isArray(data?.[0]) ? data[0].map(s => s?.[0] || '').join('') : '';
-          const lines = full.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-          if (lines.length === chunk.length) {
-            mapped = lines;
-          }
-        }
-      } catch {}
-
-      if (mapped) {
-        for (let k = 0; k < chunk.length; k++) {
-          const { idx, seg } = chunk[k];
-          out[idx] = { start: seg.start, end: seg.end, hz: mapped[k] };
-        }
-      } else {
-        for (const item of chunk) {
-          const zh = await translateSingleGtx(item.text, sl);
-          if (zh) out[item.idx] = { start: item.seg.start, end: item.seg.end, hz: zh };
-        }
+  if (todo.length) {
+    const translated = await translateBatchLines(todo.map(t => t.text), sl, 'zh-CN');
+    const keepVi = sl.toLowerCase().startsWith('vi');
+    for (let k = 0; k < todo.length; k++) {
+      const zh = translated[k];
+      if (zh) {
+        const { idx, seg, text } = todo[k];
+        out[idx] = { start: seg.start, end: seg.end, hz: zh, vi: keepVi ? text : (seg.vi || '') };
       }
     }
   }
-
-  await Promise.all(Array.from({ length: Math.min(6, chunks.length || 1) }, worker));
   return out.filter(Boolean);
 }
 
@@ -317,32 +270,39 @@ async function tryWatchPageCaptions(videoId) {
 }
 
 const SEED_INVIDIOUS_HOSTS = ['https://yt.chocolatemoo53.com', 'https://inv.nadeko.net'];
-let invidiousHostCache = { hosts: SEED_INVIDIOUS_HOSTS, fetchedAt: 0 };
+let invidiousHostCache = { hosts: SEED_INVIDIOUS_HOSTS, fetchedAt: 0, refreshing: false };
 
-async function getHealthyInvidiousHosts() {
-  if (Date.now() - invidiousHostCache.fetchedAt < 15 * 60 * 1000 && invidiousHostCache.hosts.length) {
-    return invidiousHostCache.hosts;
-  }
-  try {
-    const r = await fetch('https://api.invidious.io/instances.json?sort_by=health', {
-      headers: { 'User-Agent': UA_BROWSER },
-      signal: AbortSignal.timeout(2500),
-    });
-    if (r.ok) {
-      const list = await r.json();
-      const dynamic = (Array.isArray(list) ? list : [])
+function refreshInvidiousHosts() {
+  if (invidiousHostCache.refreshing) return;
+  invidiousHostCache.refreshing = true;
+  fetch('https://api.invidious.io/instances.json?sort_by=health', {
+    headers: { 'User-Agent': UA_BROWSER },
+    signal: AbortSignal.timeout(2500),
+  })
+    .then(r => (r.ok ? r.json() : null))
+    .then(list => {
+      if (!Array.isArray(list)) return;
+      const dynamic = list
         .map(([, meta]) => meta)
         .filter(m => m && m.type === 'https' && m.uri && m.uri.startsWith('https://') && !/\.ygg$|\.onion/i.test(m.uri))
         .map(m => m.uri.replace(/\/+$/, ''));
       const merged = [...new Set([...SEED_INVIDIOUS_HOSTS, ...dynamic])].slice(0, 5);
       if (merged.length) {
-        invidiousHostCache = { hosts: merged, fetchedAt: Date.now() };
-        return merged;
+        invidiousHostCache.hosts = merged;
+        invidiousHostCache.fetchedAt = Date.now();
       }
-    }
-  } catch {}
-  invidiousHostCache.fetchedAt = Date.now() - 12 * 60 * 1000;
-  return SEED_INVIDIOUS_HOSTS;
+    })
+    .catch(() => {})
+    .finally(() => {
+      invidiousHostCache.refreshing = false;
+    });
+}
+
+function getHealthyInvidiousHosts() {
+  if (Date.now() - invidiousHostCache.fetchedAt >= 15 * 60 * 1000) {
+    refreshInvidiousHosts();
+  }
+  return invidiousHostCache.hosts;
 }
 
 function customBackendBases() {
@@ -390,22 +350,15 @@ async function tryInvidious(videoId, host) {
   }
 
   const rawSegs = await fetchTrackPayload(capUrl, 7500);
-  if (rawSegs.length) {
-    const zhSegs = normalizeSentences(await translateSegmentsToZh(rawSegs, lang));
-    if (isMostlyChinese(zhSegs)) {
-      return {
-        title: '',
-        lang: 'zh-Hans',
-        sentences: zhSegs,
-        source: `invidious-gtx-${lang || 'auto'}-to-zh`,
-      };
-    }
-  }
-
-  const tlangSep = capUrl.includes('?') ? '&' : '?';
-  const tlangSegs = normalizeSentences(await fetchTrackPayload(`${capUrl}${tlangSep}tlang=zh-Hans`, 8000));
-  if (isMostlyChinese(tlangSegs)) {
-    return { title: '', lang: 'zh-Hans', sentences: tlangSegs, source: 'invidious-tlang' };
+  if (!rawSegs.length) throw new Error('invidious: empty track payload');
+  const zhSegs = normalizeSentences(await translateSegmentsToZh(rawSegs, lang));
+  if (isMostlyChinese(zhSegs)) {
+    return {
+      title: '',
+      lang: 'zh-Hans',
+      sentences: zhSegs,
+      source: `invidious-tx-${lang || 'auto'}-to-zh`,
+    };
   }
   throw new Error('invidious: no usable zh');
 }
@@ -617,10 +570,10 @@ export default async function handler(req, res) {
       return res.status(200).json(updatedQuota ? { ...winner, quota: updatedQuota } : { ...winner, curated: true });
     }
 
-    // 3. Layer 1 + Layer 2 raced in parallel with self-healing Invidious mirrors (< 11.5s cap)
+    // 3. Layer 1 + Layer 2 raced in parallel with self-healing Invidious mirrors (< 14s cap)
     let noCaptions = false;
     const bases = customBackendBases();
-    const invHosts = await getHealthyInvidiousHosts();
+    const invHosts = getHealthyInvidiousHosts();
     const racers = [
       ...bases.map(b => tryCustomBackend(videoId, b)),
       tryInnerTubeWithKey(videoId),
@@ -631,7 +584,7 @@ export default async function handler(req, res) {
     try {
       const raceWin = await Promise.race([
         Promise.any(racers),
-        new Promise((_, reject) => setTimeout(() => reject(new Error('RACE_TIMEOUT')), 11500)),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('RACE_TIMEOUT')), 14000)),
       ]);
       if (raceWin && isMostlyChinese(raceWin.sentences)) {
         winner = raceWin;

@@ -1,3 +1,5 @@
+import { translateSingle } from '../lib/translate_utils.js';
+
 export default async function handler(req, res) {
   try {
     // Accept GET ?q= (legacy) and POST {q, sl, tl}
@@ -11,14 +13,11 @@ export default async function handler(req, res) {
       if (body.tl) tl = String(body.tl);
     }
     if (!q) return res.status(400).json({ error: 'Missing q' });
-    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(sl)}&tl=${encodeURIComponent(tl)}&dt=t&q=${encodeURIComponent(q.slice(0, 1800))}`;
-    const upstream = await fetch(url, {
-      headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
-      signal: AbortSignal.timeout(9000)
-    });
-    if (!upstream.ok) return res.status(502).json({ error: 'Google Translate upstream error' });
-    const data = await upstream.json();
-    const translated = Array.isArray(data?.[0]) ? data[0].map(seg => seg?.[0] || '').join('').trim() : '';
+
+    const translated = await translateSingle(q.slice(0, 1800), sl, tl);
+    if (!translated) {
+      return res.status(502).json({ error: 'Translate upstream unavailable' });
+    }
     res.setHeader('Cache-Control', 'public, s-maxage=2592000, stale-while-revalidate=86400');
     return res.status(200).json({ translated });
   } catch (err) {

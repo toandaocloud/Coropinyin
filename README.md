@@ -31,6 +31,15 @@ npx --yes vercel --prod --yes
 
 ## Lịch sử phiên bản (Releases)
 
+### `v1.6` — Khắc phục triệt để lỗi dán link YouTube (`502` / `ALL_SOURCES_BLOCKED`) & Sửa `/api/translate`
+- **Tạo bộ dịch đa tầng miễn phí dùng chung ([lib/translate_utils.js](lib/translate_utils.js)):**
+  - Chuyển sang endpoint Google `clients5.google.com/translate_a/t` làm nguồn chính (không bị YouTube/Google chặn từ IP datacenter Vercel như `translate.googleapis.com`), kèm fallback `gtx` và **Gemini Flash (`gemini-2.5-flash-lite` / `gemini-2.0-flash`)** theo lô 80 câu.
+  - Sửa dứt điểm lỗi `HTTP 502` trên cả `/api/translate`, `/api/translate_batch` và bước dịch phụ đề video ngoại ngữ sang tiếng Trung trong `/api/youtube_extract`.
+- **Tối ưu tốc độ trích xuất YouTube ([api/youtube_extract.js](api/youtube_extract.js)):**
+  - Loại bỏ bước `await` đồng bộ danh sách Invidious lúc cold start (`getHealthyInvidiousHosts()` trả về ngay tại `t=0ms` và tự làm mới nền), bỏ qua nhanh mirror trả body rỗng, và nâng giới hạn `Promise.race` lên `14s` cho các video cần dịch phụ đề từ ngôn ngữ khác sang tiếng Trung (ví dụ `KgjBklvWQCQ`).
+  - Giữ lại nghĩa tiếng Việt gốc nếu video đã có sẵn track tiếng Việt (`vi`), không cần dịch lại.
+- **Cập nhật [transcript-backend/app.py](transcript-backend/app.py):** Bổ sung `clients5.google.com` vào `_gtx_translate_zh` để đồng bộ với Vercel.
+
 ### `v1.5` — Kho 78 video chuẩn 100% mở tức thì (0 lỗi) & Sửa dứt điểm trình phát/console
 - **Chuẩn hóa `public/data/catalog.json` & `lib/curated_ids.js` về 78 bài học đã tải sẵn phụ đề tĩnh 1-câu (`public/data/transcripts/`):** Phủ đều cả 10 chủ đề (*Mới bắt đầu: 10, Giao tiếp: 14, Podcast: 9, Vlog đời sống: 7, Truyện & Thành ngữ: 10, Văn hóa: 6, Công việc & Kinh doanh: 5, Công nghệ & AI: 7, Tin tức & Giáo dục: 7, Phim & Giải trí: 3*), loại bỏ hoàn toàn các bài chưa có sẵn JSON để **100% video trong kho mở `< 50ms` và không bao giờ lỗi `ALL_SOURCES_BLOCKED`**.
 - **Nâng cấp `api/youtube_extract.js` cho link dán ngoài:** Tăng timeout `tryInvidious()` lên `7.5s` và giới hạn `Promise.race` lên `11.5s` để giữ được các node Invidious khỏe mạnh phản hồi chậm hơn.

@@ -223,6 +223,21 @@ def _parse_ttml_or_vtt(raw: str) -> list[dict]:
 
 
 def _gtx_translate_zh(text: str, sl: str) -> str:
+    c5_url = (
+        "https://clients5.google.com/translate_a/t?client=dict-chrome-ex"
+        f"&sl={urllib.parse.quote(sl)}&tl=zh-CN&q={urllib.parse.quote(text)}"
+    )
+    try:
+        req = urllib.request.Request(c5_url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
+        with urllib.request.urlopen(req, timeout=6) as resp:
+            data = json.loads(resp.read().decode("utf-8", errors="ignore"))
+        if isinstance(data, list) and data:
+            if isinstance(data[0], str):
+                return data[0]
+            if isinstance(data[0], list) and data[0] and isinstance(data[0][0], str):
+                return data[0][0]
+    except Exception:
+        pass
     url = (
         "https://translate.googleapis.com/translate_a/single?client=gtx"
         f"&sl={urllib.parse.quote(sl)}&tl=zh-CN&dt=t&q={urllib.parse.quote(text)}"
