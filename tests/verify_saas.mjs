@@ -16,11 +16,14 @@ import {
 import { resetMemoryQuotaCache } from '../lib/quota.js';
 import { buildServiceHeaders, setMockDb } from '../lib/supabase.js';
 import {
+  extractEmbeddedChineseSegments,
   isMostlyChinese,
   normalizeSentences,
   parseTimeToSec,
   parseVttOrXml,
+  pickBestAnyTrack,
 } from '../lib/transcript_utils.js';
+import { CURATED_VIDEO_IDS } from '../lib/curated_ids.js';
 
 import aiProxyHandler from '../api/ai-proxy.js';
 import configHandler from '../api/config.js';
@@ -170,6 +173,45 @@ async function main() {
     assert.equal(srv3Parsed[0].end, 5.5);
     assert.equal(srv3Parsed[0].hz, '大家好！');
     assert.equal(srv3Parsed[1].hz, '欢迎来到 这里');
+
+    // Trilingual cue unpacking (V1inpdn0Vco format: Pinyin + Hanzi + English) & manual track preference
+    const bestTrack = pickBestAnyTrack([
+      { languageCode: 'ar', label: 'Arabic (auto-generated)' },
+      { languageCode: 'en', label: 'English' },
+      { languageCode: 'fr', kind: 'asr', label: 'French (auto-generated)' },
+    ]);
+    assert.equal(bestTrack?.languageCode, 'en', 'pickBestAnyTrack must prefer manual English over Arabic ASR');
+
+    const trilingualVtt = [
+      'WEBVTT',
+      '',
+      '00:00:07.400 --> 00:00:09.966',
+      'Nǐ hǎo, wǒ jiào Shuò',
+      '你好，我叫硕',
+      'Hello, my name is Shuo',
+      '',
+      '00:00:10.333 --> 00:00:13.100',
+      'Wǒ shì zhōngguó rén',
+      '我是中国人',
+      'I am Chinese',
+    ].join('\n');
+    const triParsed = normalizeSentences(parseVttOrXml(trilingualVtt));
+    assert.equal(triParsed.length, 2);
+    assert.equal(triParsed[0].hz, '你好，我叫硕');
+    assert.equal(triParsed[1].hz, '我是中国人');
+    assert.equal(isMostlyChinese(triParsed), true);
+
+    const mixedSingleLine = extractEmbeddedChineseSegments([
+      { start: 1, end: 4, hz: 'Nǐ hǎo 你好，我叫硕 Hello my name is Shuo' },
+      { start: 4.5, end: 7, hz: 'Wǒ xǐhuan 我喜欢喝茶 I like drinking tea' },
+    ]);
+    assert.equal(isMostlyChinese(normalizeSentences(mixedSingleLine)), true);
+
+    // normalizeSentences must preserve vi translation
+    const viPreserved = normalizeSentences([
+      { start: 0, end: 2.5, hz: '你好', vi: 'Xin chào' },
+    ]);
+    assert.equal(viPreserved[0].vi, 'Xin chào');
 
     assert.equal(extractOrderCodeFromText('CHUYEN KHOAN CORO7K9M2A NGAY'), 'CORO7K9M2A');
     assert.equal(extractOrderCodeFromText('ck coroabc123 nhanh'), 'COROABC123');
@@ -447,6 +489,46 @@ async function main() {
         assert.equal(rq.out.body.isLocked, true);
         assert.equal(rq.out.body.used, 3);
         assert.equal(rq.out.body.remaining, 0);
+
+        // mode=check & mode=commit_client preserve quota & shared Supabase cache
+        const chkBlocked = createMockRes();
+        await youtubeExtractHandler(createMockReq({ query: { v: 'VIDTEST0004', mode: 'check' }, headers: authFree1 }), chkBlocked.res);
+        assert.equal(chkBlocked.out.statusCode, 403);
+        assert.equal(chkBlocked.out.body.code, 'QUOTA_EXCEEDED');
+
+        const chkCached = createMockRes();
+        await youtubeExtractHandler(createMockReq({ query: { v: 'VIDTEST0001', mode: 'check' }, headers: authFree1 }), chkCached.res);
+        assert.equal(chkCached.out.statusCode, 200);
+        assert.equal(chkCached.out.body.cached, true);
+        assert.equal(chkCached.out.body.sentences.length, 2);
+
+        const commitNew = createMockRes();
+        await youtubeExtractHandler(createMockReq({
+          method: 'POST',
+          headers: { 'x-guest-token': 'cg_commit_test_guest_999' },
+          ip: '198.51.100.88',
+          body: {
+            videoId: 'COMMITVID01',
+            mode: 'commit_client',
+            title: 'Commit Client Test',
+            lang: 'zh-Hans',
+            sentences: [
+              { start: 0.5, end: 2.5, hz: '你好，欢迎来到中文课堂！' },
+              { start: 2.6, end: 5.0, hz: '今天我们学习声调。' },
+            ],
+            source: 'browser-invidious-zh',
+          },
+        }), commitNew.res);
+        assert.equal(commitNew.out.statusCode, 200);
+        assert.equal(commitNew.out.body.cached, true);
+        assert.equal(commitNew.out.body.quota.used, 1);
+
+        clearTranscriptMemoryCache();
+        const chkCommitted = createMockRes();
+        await youtubeExtractHandler(createMockReq({ query: { v: 'COMMITVID01', mode: 'check' }, headers: { 'x-guest-token': 'cg_commit_test_guest_999' }, ip: '198.51.100.88' }), chkCommitted.res);
+        assert.equal(chkCommitted.out.statusCode, 200);
+        assert.equal(chkCommitted.out.body.cached, true);
+        assert.equal(chkCommitted.out.body.sentences.length, 2);
       }
 
       // Guest quota isolation check (by IP/token)
@@ -707,6 +789,34 @@ async function main() {
       assert.equal(html.includes(m), true, `Frontend missing required SaaS element/call: ${m}`);
     }
     console.log('PASS: Frontend static security & SaaS UI markers verified');
+  });
+
+  // -------------------------------------------------------------------------
+  // 5. Curated 100% Instant-Open Catalog & Transcript Integrity
+  // -------------------------------------------------------------------------
+  await runSection('5. Curated 100% Instant-Open Catalog & Transcript Integrity', async () => {
+    const catalogPath = path.join(ROOT, 'public', 'data', 'catalog.json');
+    const transcriptsDir = path.join(ROOT, 'public', 'data', 'transcripts');
+    const catalog = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
+    assert.ok(Array.isArray(catalog) && catalog.length >= 180, `Expected >= 180 curated videos, got ${catalog.length}`);
+    assert.equal(CURATED_VIDEO_IDS.size, catalog.length, `Expected CURATED_VIDEO_IDS.size (${CURATED_VIDEO_IDS.size}) === catalog.length (${catalog.length})`);
+
+    const seenIds = new Set();
+    for (const item of catalog) {
+      assert.ok(/^[a-zA-Z0-9_-]{11}$/.test(item.videoId), `Invalid videoId in catalog: ${item.videoId}`);
+      assert.equal(seenIds.has(item.videoId), false, `Duplicate videoId in catalog: ${item.videoId}`);
+      seenIds.add(item.videoId);
+      assert.equal(CURATED_VIDEO_IDS.has(item.videoId), true, `CURATED_VIDEO_IDS missing ${item.videoId}`);
+      assert.equal(item.hasExternalTranscript, true, `Catalog item ${item.videoId} must have hasExternalTranscript: true`);
+      assert.equal(item.autoExtractOnOpen, false, `Catalog item ${item.videoId} must have autoExtractOnOpen: false`);
+
+      const tp = path.join(transcriptsDir, `${item.videoId}.json`);
+      assert.equal(fs.existsSync(tp), true, `Missing static transcript JSON for ${item.videoId}`);
+      const sents = JSON.parse(fs.readFileSync(tp, 'utf8'));
+      assert.ok(Array.isArray(sents) && sents.length >= 10, `Empty/short transcript for ${item.videoId}`);
+      assert.equal(isMostlyChinese(sents), true, `Transcript failed isMostlyChinese for ${item.videoId}`);
+    }
+    console.log(`PASS: Verified ${catalog.length} unique 100% instant-open static Chinese transcripts`);
   });
 
   console.log('\nALL SAAS VERIFICATION CHECKS PASSED SUCCESSFULLY!');

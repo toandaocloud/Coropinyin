@@ -1048,16 +1048,28 @@
             <button type="button" class="pill-tab" data-cat="Video của tôi">⭐ Video của tôi</button>
           </div>
 
-          <!-- HSK Level Filter Row -->
+          <!-- HSK Level & Duration Filter Row -->
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div id="levelPillsBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-              <span class="text-[11px] font-bold text-slate-400 mr-1 shrink-0">Cấp độ:</span>
-              <button type="button" class="level-pill active" data-level="all">Tất cả HSK</button>
-              <button type="button" class="level-pill" data-level="HSK 1">HSK 1</button>
-              <button type="button" class="level-pill" data-level="HSK 2">HSK 2</button>
-              <button type="button" class="level-pill" data-level="HSK 3">HSK 3</button>
-              <button type="button" class="level-pill" data-level="HSK 4">HSK 4</button>
-              <button type="button" class="level-pill" data-level="HSK 5-6">HSK 5–6</button>
+            <div class="flex flex-wrap items-center gap-2">
+              <div id="levelPillsBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                <span class="text-[11px] font-bold text-slate-400 mr-1 shrink-0">Cấp độ:</span>
+                <button type="button" class="level-pill active" data-level="all">Tất cả HSK</button>
+                <button type="button" class="level-pill" data-level="HSK 1">HSK 1</button>
+                <button type="button" class="level-pill" data-level="HSK 2">HSK 2</button>
+                <button type="button" class="level-pill" data-level="HSK 3">HSK 3</button>
+                <button type="button" class="level-pill" data-level="HSK 4">HSK 4</button>
+                <button type="button" class="level-pill" data-level="HSK 5-6">HSK 5–6</button>
+              </div>
+              <div id="durationPillsBar" class="flex items-center gap-1 overflow-x-auto no-scrollbar">
+                <span class="text-[11px] font-bold text-slate-400 mr-0.5 shrink-0">• Thời lượng:</span>
+                <button type="button" class="level-pill active" data-dur="all">Mọi thời lượng</button>
+                <button type="button" class="level-pill" data-dur="short">&lt; 5 phút</button>
+                <button type="button" class="level-pill" data-dur="medium">5–15 phút</button>
+                <button type="button" class="level-pill" data-dur="long">&gt; 15 phút</button>
+              </div>
+              <button id="btnRandomLesson" type="button" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition shrink-0" title="Chọn ngẫu nhiên 1 bài học phù hợp bộ lọc hiện tại">
+                🎲 Bài ngẫu nhiên
+              </button>
             </div>
             <button id="btnClearPlaylistFilter" type="button" class="hidden text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition">
               ✕ Đang lọc Playlist • Xem toàn bộ
@@ -1087,7 +1099,7 @@
             <div class="flex items-center gap-2">
               <h3 id="librarySectionTitle" class="text-base font-extrabold text-slate-900">Thư Viện Video Luyện Nghe Chép &amp; Shadowing</h3>
             </div>
-            <span id="libraryCountLabel" class="text-xs font-mono font-bold text-slate-500">78 video</span>
+            <span id="libraryCountLabel" class="text-xs font-mono font-bold text-slate-500">182 video</span>
           </div>
           <div id="videoLibraryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
           <div id="loadMoreVideosWrap" class="hidden mt-5 text-center">
@@ -2515,6 +2527,7 @@
       activeHeroTab: 'youtube',
       activeCategory: 'all',
       activeLevel: 'all',
+      activeDuration: 'all',
       activePlaylist: 'all',
       visibleLibraryLimit: 24,
       searchQuery: '',
@@ -3280,16 +3293,275 @@ ${errors.join(' | ')}`);
       return headers;
     }
 
-    // Vercel Production Cloud Bridge v5 (/api/youtube_extract & /api/ai-proxy & /api/translate_batch)
+    // Vercel Production Cloud Bridge v6 (Sub-5s Distributed Browser + Server Extractor)
     if (window.location.protocol.startsWith('http')) {
+      const __SEED_CORS_INV = ['https://yt.chocolatemoo53.com'];
+      let __corsInvHosts = __SEED_CORS_INV;
+      let __corsInvFetchedAt = 0;
+      function getCorsInvidiousHosts() {
+        if (Date.now() - __corsInvFetchedAt > 15 * 60 * 1000) {
+          __corsInvFetchedAt = Date.now();
+          fetch('https://api.invidious.io/instances.json?sort_by=health', { signal: AbortSignal.timeout(2500) })
+            .then(r => (r.ok ? r.json() : null))
+            .then(list => {
+              if (!Array.isArray(list)) return;
+              const dyn = list
+                .map(([, m]) => m)
+                .filter(m => m && m.type === 'https' && m.uri && m.uri.startsWith('https://') && !/\.ygg$|\.onion|inv\.nadeko\.net/i.test(m.uri))
+                .map(m => m.uri.replace(/\/+$/, ''));
+              __corsInvHosts = [...new Set([...__SEED_CORS_INV, ...dyn])].slice(0, 4);
+            })
+            .catch(() => {});
+        }
+        return __corsInvHosts;
+      }
+
+      function browserDecodeHtml(s) {
+        return String(s || '')
+          .replace(/<br\s*\/?>/gi, '\n')
+          .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+          .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
+          .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+          .replace(/<[^>]+>/g, '');
+      }
+
+      function browserParseTime(t) {
+        const s = String(t || '').trim().replace(',', '.');
+        if (!s) return 0;
+        const p = s.split(':').map(Number);
+        if (p.some(Number.isNaN)) return 0;
+        if (p.length === 3) return p[0] * 3600 + p[1] * 60 + p[2];
+        if (p.length === 2) return p[0] * 60 + p[1];
+        return Number(s) || 0;
+      }
+
+      function browserCountCjk(str) {
+        return (String(str || '').match(/[\u4e00-\u9fff]/g) || []).length;
+      }
+
+      function browserIsMostlyChinese(sents) {
+        if (!Array.isArray(sents) || !sents.length) return false;
+        let tot = 0, han = 0;
+        for (const s of sents) {
+          const c = String(s?.hz || '').replace(/\s+/g, '');
+          if (!c) continue;
+          tot += c.length;
+          han += browserCountCjk(c);
+        }
+        return tot > 0 && han > 0 && (han / tot) >= 0.25;
+      }
+
+      function browserUnpackCueLines(rawBlock) {
+        const lines = browserDecodeHtml(rawBlock).split(/\r?\n/).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+        if (!lines.length) return { hz: '', vi: '' };
+        if (lines.length === 1) return { hz: lines[0], vi: '' };
+        const zhLines = lines.filter(ln => browserCountCjk(ln) >= 2 || (browserCountCjk(ln) >= 1 && ln.length <= 6));
+        const viLines = lines.filter(ln => !zhLines.includes(ln) && /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(ln));
+        if (zhLines.length) {
+          return { hz: zhLines.join(' ').trim(), vi: viLines.join(' ').trim() };
+        }
+        return { hz: lines.join(' ').trim(), vi: '' };
+      }
+
+      function browserParseVtt(rawText) {
+        const raw = String(rawText || '');
+        if (!raw.includes('-->')) return [];
+        const blocks = raw.replace(/\r\n/g, '\n').split(/\n\s*\n/);
+        const out = [];
+        for (const b of blocks) {
+          const lines = b.split('\n').map(l => l.trim()).filter(Boolean);
+          const tIdx = lines.findIndex(l => l.includes('-->'));
+          if (tIdx === -1) continue;
+          const [sStr, eStr] = lines[tIdx].split('-->');
+          const start = Math.round(browserParseTime(sStr) * 100) / 100;
+          const end = Math.round(Math.max(browserParseTime(eStr.split(' ')[0]), start + 0.6) * 100) / 100;
+          const { hz, vi } = browserUnpackCueLines(lines.slice(tIdx + 1).join('\n'));
+          if (hz) out.push({ start, end, hz, vi });
+        }
+        return out;
+      }
+
+      function browserSalvageEmbeddedZh(segs) {
+        if (!segs.length) return [];
+        const withZh = segs.filter(s => browserCountCjk(s.hz) >= 2).length;
+        if (withZh / segs.length < 0.3) return [];
+        const out = [];
+        for (const s of segs) {
+          const raw = String(s.hz || '').trim();
+          const cjk = browserCountCjk(raw);
+          if (!cjk) continue;
+          const compactLen = raw.replace(/\s+/g, '').length;
+          let hz = raw;
+          if (compactLen > 0 && cjk / compactLen < 0.45) {
+            const parts = raw.match(/[\u4e00-\u9fff0-9]+(?:[，。！？、；：“”‘’（）《》·—…\s]*[\u4e00-\u9fff0-9A-Za-z]+)*/g);
+            if (parts) {
+              const zhOnly = parts.map(p => p.replace(/\s+[A-Za-z][A-Za-zÀ-ỹ\s,'’.-]*$/, '').trim()).filter(p => browserCountCjk(p) >= 2).join(' ').trim();
+              if (zhOnly) hz = zhOnly;
+            }
+          }
+          if (browserCountCjk(hz) >= 1) out.push({ start: s.start, end: s.end, hz, vi: s.vi || '' });
+        }
+        return out;
+      }
+
+      async function browserExtractFromMirror(videoId, host, signal) {
+        const r = await fetch(`${host}/api/v1/captions/${encodeURIComponent(videoId)}`, {
+          headers: { Accept: 'application/json' },
+          signal,
+        });
+        if (!r.ok) throw new Error('mirror ' + r.status);
+        const d = await r.json();
+        const caps = Array.isArray(d?.captions) ? d.captions : [];
+        if (!caps.length) throw new Error('NO_CAPTIONS');
+
+        const isAuto = c => /\bauto(?:-generated)?\b/i.test(String(c?.label || ''));
+        const lc = c => String(c?.languageCode || c?.language_code || '').toLowerCase();
+        const zhPref = ['zh-hans', 'zh-cn', 'zh', 'zh-hant', 'zh-tw', 'zh-hk'];
+        let zhTrack = null;
+        for (const l of zhPref) {
+          zhTrack = caps.find(c => lc(c) === l && !isAuto(c)) || caps.find(c => lc(c) === l);
+          if (zhTrack) break;
+        }
+        if (!zhTrack) zhTrack = caps.find(c => /^(zh|cmn|yue)/.test(lc(c)));
+
+        const fetchCapText = async (track) => {
+          const u = track.url.startsWith('http') ? track.url : `${host}${track.url}`;
+          const r2 = await fetch(u, { signal });
+          if (!r2.ok) return '';
+          const txt = await r2.text();
+          return txt.trim().length > 20 ? txt : '';
+        };
+
+        if (zhTrack && zhTrack.url) {
+          const rawVtt = await fetchCapText(zhTrack);
+          if (rawVtt) {
+            const sents = browserParseVtt(rawVtt);
+            if (browserIsMostlyChinese(sents)) {
+              return { title: '', lang: lc(zhTrack) || 'zh-Hans', sentences: sents, source: 'browser-invidious-zh' };
+            }
+          }
+        }
+
+        const langPref = ['en', 'en-us', 'en-gb', 'vi', 'ja', 'ko', 'es', 'fr', 'de', 'ru'];
+        const manual = caps.filter(c => !isAuto(c));
+        let anyTrack = null;
+        if (manual.length) {
+          for (const l of langPref) {
+            anyTrack = manual.find(c => lc(c) === l || lc(c).startsWith(l + '-'));
+            if (anyTrack) break;
+          }
+          if (!anyTrack) anyTrack = manual[0];
+        } else {
+          for (const l of langPref) {
+            anyTrack = caps.find(c => lc(c) === l || lc(c).startsWith(l + '-'));
+            if (anyTrack) break;
+          }
+          if (!anyTrack) anyTrack = caps[0];
+        }
+
+        if (!anyTrack || !anyTrack.url) throw new Error('no track url');
+        const rawVtt = await fetchCapText(anyTrack);
+        if (!rawVtt) throw new Error('empty vtt');
+        const rawSegs = browserParseVtt(rawVtt);
+        if (!rawSegs.length) throw new Error('unparsed vtt');
+
+        if (browserIsMostlyChinese(rawSegs)) {
+          return { title: '', lang: 'zh-Hans', sentences: rawSegs, source: 'browser-invidious-trilingual' };
+        }
+        const salvaged = browserSalvageEmbeddedZh(rawSegs);
+        if (browserIsMostlyChinese(salvaged)) {
+          return { title: '', lang: 'zh-Hans', sentences: salvaged, source: 'browser-invidious-embedded-zh' };
+        }
+
+        // Pure non-Chinese track -> translate first 100 cues fast (< 1.5s) and translate rest in background
+        const sl = (lc(anyTrack) || 'auto').split('-')[0] || 'auto';
+        const firstSlice = rawSegs.slice(0, 100);
+        const restSlice = rawSegs.slice(100, 450);
+        const txRes = await fetch('/api/translate_batch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ texts: firstSlice.map(s => s.hz), sl, tl: 'zh-CN' }),
+          signal,
+        });
+        if (!txRes.ok) throw new Error('tx fail');
+        const txData = await txRes.json();
+        const txLines = Array.isArray(txData?.translations) ? txData.translations : [];
+        const zhFirst = firstSlice.map((s, i) => ({
+          start: s.start,
+          end: s.end,
+          hz: txLines[i] || '',
+          vi: sl === 'vi' ? s.hz : '',
+        })).filter(s => s.hz);
+        if (!browserIsMostlyChinese(zhFirst)) throw new Error('tx not zh');
+
+        return {
+          title: '',
+          lang: 'zh-Hans',
+          sentences: zhFirst,
+          source: `browser-invidious-tx-${sl}`,
+          _restSlice: restSlice,
+          _sl: sl,
+        };
+      }
+
+      async function browserExtractRace(videoId, outerSignal) {
+        const ctrl = new AbortController();
+        const onOuterAbort = () => ctrl.abort();
+        outerSignal?.addEventListener('abort', onOuterAbort, { once: true });
+        const hosts = getCorsInvidiousHosts();
+        try {
+          return await Promise.any(hosts.map(h => browserExtractFromMirror(videoId, h, ctrl.signal)));
+        } finally {
+          outerSignal?.removeEventListener('abort', onOuterAbort);
+        }
+      }
+
+      window.__commitClientTranscript = async function(videoId, payload) {
+        try {
+          const r = await fetch('/api/youtube_extract', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+            body: JSON.stringify({
+              videoId,
+              mode: 'commit_client',
+              title: payload.title || '',
+              lang: payload.lang || 'zh-Hans',
+              sentences: payload.sentences || [],
+              source: payload.source || 'browser-invidious',
+            }),
+          });
+          const d = await r.json().catch(() => ({}));
+          if (d?.quota) {
+            state.serverQuota = d.quota;
+            updateAuthAndQuotaUI();
+          }
+        } catch {}
+      };
+
       window.__fetchFromLocalBackend = async function(videoId, modeVal) {
+        // Fast Path 0 (< 50ms): Curated static transcript JSON
+        const knownCurated = state.videos.find(v => v.videoId === videoId && v.hasExternalTranscript);
+        if (knownCurated || __transcriptCache.has(videoId)) {
+          const staticSents = await prefetchVideoTranscript(videoId);
+          if (Array.isArray(staticSents) && staticSents.length) {
+            return {
+              videoId,
+              title: knownCurated?.title || '',
+              lang: 'zh-Hans',
+              sentences: staticSents,
+              source: 'curated-cdn',
+              curated: true,
+            };
+          }
+        }
+
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), 55000);
         try {
-          const res = await fetch(`/api/youtube_extract?v=${encodeURIComponent(videoId)}&cv=6`, {
+          const res = await fetch(`/api/youtube_extract?v=${encodeURIComponent(videoId)}&cv=8`, {
             method: 'GET',
             headers: getAuthHeaders(),
-            signal: ctrl.signal
+            signal: ctrl.signal,
           });
           const data = await res.json().catch(() => ({}));
           if (data.quota) {
@@ -3305,7 +3577,6 @@ ${errors.join(' | ')}`);
           }
           return data;
         } catch (e) {
-          // Only fallback to local desktop Python backend when /api/youtube_extract itself is absent (404 / network error)
           if (['localhost', '127.0.0.1'].includes(window.location.hostname) && (!e.code) && (!e.status || e.status === 404)) {
             const res2 = await fetch('/api/youtube-extract', {
               method: 'POST',
@@ -3895,6 +4166,7 @@ ${errors.join(' | ')}`);
       else ov?.classList.add('hidden');
     }
 
+    let __ytExtractInFlight = '';
     async function handleCreateFromYouTube() {
       const urlVal = document.getElementById('ytUrlInput').value.trim();
       const modeVal = document.getElementById('ytSubModeSelect').value;
@@ -3912,6 +4184,7 @@ ${errors.join(' | ')}`);
       }
 
       const vKey = info.id || info.url;
+      if (__ytExtractInFlight === vKey) return;
       const openedToday = Array.isArray(state.serverQuota?.usedVideoIds) && state.serverQuota.usedVideoIds.includes(vKey);
       if (isQuotaLockedNow() && !openedToday) {
         showToast('🔒 Bạn đã dùng hết 3/3 lượt dán link video miễn phí hôm nay! Nâng cấp Premium để học vô hạn.', 'warn');
@@ -3968,6 +4241,7 @@ ${errors.join(' | ')}`);
         return;
       }
 
+      __ytExtractInFlight = videoId;
       // Open sleek animated Extraction Popup immediately while racing metadata + transcript in parallel!
       openExtractModal(videoId);
       const metaPromise = fetchYouTubeMetadata(videoId).then(m => {
@@ -3980,14 +4254,103 @@ ${errors.join(' | ')}`);
           window.__lastExtractErr = '';
           statusBox.innerHTML = '⚡ Đang lấy phụ đề video tiếng Trung chuẩn gốc...';
           const backendResult = await window.__fetchFromLocalBackend(videoId, modeVal);
-          const meta = await metaPromise;
+          const meta = await Promise.race([
+            metaPromise,
+            new Promise(resolve => setTimeout(() => resolve(null), 250)),
+          ]);
           if (backendResult && backendResult.sentences && backendResult.sentences.length) {
-            const newVid = createCustomVideoObject(videoId, backendResult.title || meta.title, meta.author, backendResult.sentences, false, null, 'youtube');
+            const newVid = createCustomVideoObject(
+              videoId,
+              backendResult.title || meta?.title || `Video YouTube (${videoId})`,
+              meta?.author || 'YouTube',
+              backendResult.sentences,
+              false,
+              null,
+              'youtube'
+            );
             updateExtractModalStep(3, newVid.title, `Đã lấy xong ${newVid.sentences.length} câu! Đang vào bài học...`);
             statusBox.innerHTML = `✅ Đã lấy thành công ${newVid.sentences.length} câu phụ đề tiếng Trung! Đang mở Phòng Học...`;
-            await new Promise(r => setTimeout(r, 260));
             closeExtractModal();
             openVideoInStudio(newVid);
+
+            // Async update title if metadata resolved after 250ms
+            if (!meta?.title && !backendResult.title) {
+              metaPromise.then(m => {
+                if (m?.title) {
+                  newVid.title = m.title;
+                  if (m.author) newVid.channel = m.author;
+                  if (state.currentVideo?.id === newVid.id) {
+                    const tEl = document.getElementById('studioVideoTitle');
+                    if (tEl) tEl.textContent = m.title;
+                  }
+                }
+              });
+            }
+
+            // Background task A: translate remaining >100 cues for long non-Chinese videos & commit full transcript
+            if (Array.isArray(backendResult._restSlice) && backendResult._restSlice.length) {
+              (async () => {
+                try {
+                  const rest = backendResult._restSlice;
+                  const sl = backendResult._sl || 'auto';
+                  const extra = [];
+                  for (let i = 0; i < rest.length; i += 100) {
+                    const chunk = rest.slice(i, i + 100);
+                    const r = await fetch('/api/translate_batch', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ texts: chunk.map(s => s.hz), sl, tl: 'zh-CN' }),
+                    });
+                    if (!r.ok) continue;
+                    const d = await r.json();
+                    const lines = Array.isArray(d?.translations) ? d.translations : [];
+                    chunk.forEach((s, k) => {
+                      if (lines[k]) extra.push({ start: s.start, end: s.end, hz: lines[k], vi: sl === 'vi' ? s.hz : '' });
+                    });
+                  }
+                  if (extra.length) {
+                    const merged = splitIntoSingleSentences([...newVid.sentences, ...extra]);
+                    newVid.sentences = merged;
+                    newVid.sentenceCount = merged.length;
+                    if (state.currentVideo?.id === newVid.id) {
+                      renderSentenceStrip();
+                      if (state.studioTab === 'transcript') renderBilingualTranscript();
+                    }
+                  }
+                  if (typeof window.__commitClientTranscript === 'function') {
+                    window.__commitClientTranscript(videoId, { ...newVid, source: backendResult.source });
+                  }
+                } catch {}
+              })();
+            }
+
+            // Background task B: extend partial Gemini YouTube AI transcript seamlessly
+            if (backendResult.partial && backendResult.nextStartSec) {
+              (async () => {
+                try {
+                  let startSec = Number(backendResult.nextStartSec) || 150;
+                  while (startSec < 900) {
+                    const r = await fetch('/api/youtube_extract', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+                      body: JSON.stringify({ videoId, mode: 'extend_gemini', startSec, endSec: startSec + 150 }),
+                    });
+                    if (!r.ok) break;
+                    const d = await r.json();
+                    if (Array.isArray(d?.sentences) && d.sentences.length > newVid.sentences.length) {
+                      newVid.sentences = splitIntoSingleSentences(d.sentences);
+                      newVid.sentenceCount = newVid.sentences.length;
+                      if (state.currentVideo?.id === newVid.id) {
+                        renderSentenceStrip();
+                        if (state.studioTab === 'transcript') renderBilingualTranscript();
+                      }
+                    }
+                    if (!d?.partial || !d?.nextStartSec) break;
+                    startSec = Number(d.nextStartSec);
+                  }
+                } catch {}
+              })();
+            }
             return;
           }
         } catch (err) {
@@ -4004,7 +4367,11 @@ ${errors.join(' | ')}`);
             return;
           }
           window.__lastExtractErr = err.message;
+        } finally {
+          __ytExtractInFlight = '';
         }
+      } else {
+        __ytExtractInFlight = '';
       }
 
       closeExtractModal();
@@ -4456,20 +4823,56 @@ ${errors.join(' | ')}`);
             }
           }
           if (!Array.isArray(videoObj.sentences) || !videoObj.sentences.length) {
-            showToast('⏳ Đang tải phụ đề tiếng Trung chuẩn gốc cho bài học...', 'info');
-            const exRes = await fetch('/api/youtube_extract', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-              body: JSON.stringify({ videoId: videoObj.videoId, curated: true })
-            });
+            if (!videoObj.hasExternalTranscript) {
+              showToast('⏳ Đang tải phụ đề tiếng Trung chuẩn gốc cho bài học...', 'info');
+            }
+            let exData = null;
+            if (typeof window.__fetchFromLocalBackend === 'function') {
+              exData = await window.__fetchFromLocalBackend(videoObj.videoId, 'auto');
+            } else {
+              const exRes = await fetch('/api/youtube_extract', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+                body: JSON.stringify({ videoId: videoObj.videoId, curated: true })
+              });
+              const parsed = await exRes.json().catch(() => ({}));
+              if (!exRes.ok) throw new Error(parsed.error || 'Chưa tải được phụ đề cho video này, vui lòng thử lại sau ít phút!');
+              exData = parsed;
+            }
             if (seq !== __openStudioSeq) return;
-            const exData = await exRes.json().catch(() => ({}));
-            if (exRes.ok && Array.isArray(exData.sentences) && exData.sentences.length) {
+            if (exData && Array.isArray(exData.sentences) && exData.sentences.length) {
               videoObj.sentences = exData.sentences;
               videoObj.sentenceCount = exData.sentences.length;
               __transcriptCache.set(videoObj.videoId, exData.sentences);
+              if (exData.partial && exData.nextStartSec) {
+                (async () => {
+                  try {
+                    let startSec = Number(exData.nextStartSec) || 90;
+                    while (startSec < 900) {
+                      const r = await fetch('/api/youtube_extract', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+                        body: JSON.stringify({ videoId: videoObj.videoId, mode: 'extend_gemini', startSec, endSec: startSec + 150 }),
+                      });
+                      if (!r.ok) break;
+                      const d = await r.json();
+                      if (Array.isArray(d?.sentences) && d.sentences.length > videoObj.sentences.length) {
+                        videoObj.sentences = splitIntoSingleSentences(d.sentences);
+                        videoObj.sentenceCount = videoObj.sentences.length;
+                        __transcriptCache.set(videoObj.videoId, videoObj.sentences);
+                        if (state.currentVideo?.id === videoObj.id) {
+                          renderSentenceStrip();
+                          if (state.studioTab === 'transcript') renderBilingualTranscript();
+                        }
+                      }
+                      if (!d?.partial || !d?.nextStartSec) break;
+                      startSec = Number(d.nextStartSec);
+                    }
+                  } catch {}
+                })();
+              }
             } else {
-              showToast(exData.error || 'Chưa tải được phụ đề cho video này, vui lòng thử lại sau ít phút!', 'error');
+              showToast(exData?.error || 'Chưa tải được phụ đề cho video này, vui lòng thử lại sau ít phút!', 'error');
               return;
             }
           }
@@ -5798,17 +6201,40 @@ ${errors.join(' | ')}`);
       });
     }
 
+    function parseDurationSec(durStr) {
+      const parts = String(durStr || '').trim().split(':').map(Number);
+      if (!parts.length || parts.some(Number.isNaN)) return 0;
+      if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+      if (parts.length === 2) return parts[0] * 60 + parts[1];
+      return parts[0] || 0;
+    }
+
+    function matchesDurationFilter(durStr, activeDur) {
+      if (!activeDur || activeDur === 'all') return true;
+      const sec = parseDurationSec(durStr);
+      if (!sec) return true;
+      if (activeDur === 'short') return sec < 300;
+      if (activeDur === 'medium') return sec >= 300 && sec <= 900;
+      if (activeDur === 'long') return sec > 900;
+      return true;
+    }
+
+    function getFilteredLibraryVideos() {
+      const q = state.searchQuery.toLowerCase();
+      return state.videos.filter(v => {
+        const catOk = state.activeCategory === 'all' || v.category === state.activeCategory;
+        const lvlOk = matchesHskLevel(v.level, state.activeLevel);
+        const durOk = matchesDurationFilter(v.duration, state.activeDuration);
+        const plOk = state.activePlaylist === 'all' || v.playlist === state.activePlaylist;
+        const qOk = !q || `${v.title} ${v.channel} ${v.description} ${v.level} ${v.category}`.toLowerCase().includes(q);
+        return catOk && lvlOk && durOk && plOk && qOk;
+      });
+    }
+
     function renderVideoLibrary(isFilter = false) {
       const grid = document.getElementById('videoLibraryGrid');
       if (!grid) return;
-      const q = state.searchQuery.toLowerCase();
-      const filtered = state.videos.filter(v => {
-        const catOk = state.activeCategory === 'all' || v.category === state.activeCategory;
-        const lvlOk = matchesHskLevel(v.level, state.activeLevel);
-        const plOk = state.activePlaylist === 'all' || v.playlist === state.activePlaylist;
-        const qOk = !q || `${v.title} ${v.channel} ${v.description} ${v.level} ${v.category}`.toLowerCase().includes(q);
-        return catOk && lvlOk && plOk && qOk;
-      });
+      const filtered = getFilteredLibraryVideos();
 
       const clearPlBtn = document.getElementById('btnClearPlaylistFilter');
       const secTitle = document.getElementById('librarySectionTitle');
@@ -5900,6 +6326,7 @@ ${errors.join(' | ')}`);
         const vid = state.videos.find(x => x.id === el.dataset.vid);
         if (vid && vid.hasExternalTranscript && vid.videoId) {
           el.addEventListener('pointerenter', () => prefetchVideoTranscript(vid.videoId), { once: true });
+          el.addEventListener('touchstart', () => prefetchVideoTranscript(vid.videoId), { once: true, passive: true });
         }
         el.addEventListener('click', () => {
           if (vid) openVideoInStudio(vid);
@@ -6092,7 +6519,19 @@ ${errors.join(' | ')}`);
         }
       };
       document.getElementById('btnCloseExtractModal')?.addEventListener('click', closeExtractModal);
-      ytUrlInputEl?.addEventListener('paste', blockIfQuotaLocked);
+      ytUrlInputEl?.addEventListener('paste', (e) => {
+        if (isQuotaLockedNow()) {
+          blockIfQuotaLocked(e);
+          return;
+        }
+        setTimeout(() => {
+          const modeSel = document.getElementById('ytSubModeSelect');
+          const info = detectVideoPlatform(ytUrlInputEl.value.trim());
+          if (info.platform === 'youtube' && (!modeSel || modeSel.value === 'auto')) {
+            handleCreateFromYouTube();
+          }
+        }, 60);
+      });
       ytUrlInputEl?.addEventListener('keydown', (e) => {
         if (isQuotaLockedNow() && e.key !== 'Tab' && e.key !== 'Escape') {
           blockIfQuotaLocked(e);
@@ -6181,6 +6620,23 @@ ${errors.join(' | ')}`);
           document.querySelectorAll('#levelPillsBar .level-pill').forEach(b => b.classList.toggle('active', b === btn));
           renderVideoLibrary(true);
         });
+      });
+      document.querySelectorAll('#durationPillsBar .level-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeDuration = btn.dataset.dur;
+          state.visibleLibraryLimit = 24;
+          document.querySelectorAll('#durationPillsBar .level-pill').forEach(b => b.classList.toggle('active', b === btn));
+          renderVideoLibrary(true);
+        });
+      });
+      document.getElementById('btnRandomLesson')?.addEventListener('click', () => {
+        const pool = getFilteredLibraryVideos();
+        if (!pool.length) {
+          showToast('Không có video phù hợp bộ lọc hiện tại!', 'warn');
+          return;
+        }
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        openVideoInStudio(pick);
       });
       document.getElementById('btnClearPlaylistFilter')?.addEventListener('click', () => {
         state.activePlaylist = 'all';

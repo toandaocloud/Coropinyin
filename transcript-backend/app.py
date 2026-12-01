@@ -51,6 +51,19 @@ def clean_text(raw: str) -> str:
     return txt
 
 
+def extract_zh_from_cue(raw: str) -> str:
+    """Unpack trilingual cues (Pinyin / Hanzi / English) keeping Chinese lines."""
+    lines = [clean_text(ln) for ln in re.split(r"<br\s*/?>|\r?\n", str(raw or ""), flags=re.I)]
+    lines = [ln for ln in lines if ln]
+    if not lines:
+        return ""
+    if len(lines) > 1:
+        zh_lines = [ln for ln in lines if len(re.findall(r"[\u4e00-\u9fff]", ln)) >= 2]
+        if zh_lines:
+            return " ".join(zh_lines)
+    return " ".join(lines)
+
+
 def is_mostly_chinese(sentences: list[dict]) -> bool:
     """Bắt buộc tỷ lệ ký tự Hán >= 25% (/[\u4e00-\u9fff]/); từ chối phụ đề Đức/Anh/..."""
     if not sentences:
@@ -316,8 +329,31 @@ def fetch_via_transcript_api(video_id: str) -> tuple[str, list[dict]]:
         except Exception:
             pass
 
-    # 2. Video chỉ có phụ đề ngôn ngữ khác -> thử YouTube translate trước, rồi gtx 1:1 fallback
-    for tr in tlist:
+    # 2. Video chỉ có phụ đề ngôn ngữ khác -> ưu tiên phụ đề thủ công (manual) trước, rồi trích xuất Hanzi nhúng hoặc dịch
+    ordered_tracks = sorted(
+        list(tlist),
+        key=lambda tr: (
+            1 if getattr(tr, "is_generated", False) else 0,
+            0 if str(getattr(tr, "language_code", "")).lower().startswith("en") else 1,
+        ),
+    )
+    for tr in ordered_tracks:
+        try:
+            raw_snippets = list(tr.fetch())
+            zh_embedded = []
+            for it in raw_snippets:
+                txt = it.text if hasattr(it, "text") else it.get("text", "")
+                hz = extract_zh_from_cue(txt)
+                if len(re.findall(r"[\u4e00-\u9fff]", hz)) >= 2:
+                    st = float(it.start if hasattr(it, "start") else it.get("start", 0))
+                    dur = max(0.6, float(it.duration if hasattr(it, "duration") else it.get("duration", 3.0)))
+                    zh_embedded.append({"start": round(st, 2), "end": round(st + dur, 2), "hz": hz})
+            if zh_embedded and len(zh_embedded) / max(1, len(raw_snippets)) >= 0.3:
+                norm_emb = normalize_sentences(zh_embedded)
+                if is_mostly_chinese(norm_emb):
+                    return "zh-Hans", norm_emb
+        except Exception:
+            pass
         if getattr(tr, "is_translatable", True):
             try:
                 sents = _snippets_to_out(list(tr.translate("zh-Hans").fetch()))

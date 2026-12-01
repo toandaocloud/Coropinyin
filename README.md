@@ -31,6 +31,16 @@ npx --yes vercel --prod --yes
 
 ## Lịch sử phiên bản (Releases)
 
+### `v1.7` — Trích xuất YouTube < 10 Giây (Gemini Flash Song Song + Invidious + Cache) & Kho 182 Video Mở Tức Thì
+- **Động cơ trích xuất YouTube `< 10s` không gián đoạn ([api/youtube_extract.js](api/youtube_extract.js)):**
+  - Đua song song Render / InnerTube / WatchPage / Invidious / Piped cùng **Gemini YouTube AI (`tryGeminiYouTubeExtract`)** (`gemini-2.5-flash-lite` + `gemini-2.0-flash` chạy song song sau `250ms` head-start, `thinkingBudget: 0`, cap `9.5s`), xử lý cả video không có phụ đề hoặc phụ đề bị YouTube giới hạn, sau đó tự động tải nối tiếp phần còn lại dưới nền qua `mode=extend_gemini` và lưu cache dùng chung lên Supabase `video_transcripts`.
+  - Bổ sung `mode=check` và `mode=commit_client`, loại bỏ mirror chết `inv.nadeko.net`, xóa gọi mirror bên thứ 3 trực tiếp từ trình duyệt để giữ **0 lỗi console / CORS**.
+  - **Sửa lỗi phụ đề 3 dòng (`V1inpdn0Vco` — Pinyin + Hán tự + Tiếng Anh) & chọn nhầm track tự động ([lib/transcript_utils.js](lib/transcript_utils.js)):** `pickBestAnyTrack()` ưu tiên phụ đề thủ công (`en`/`vi`/...) trước `asr`; `extractChineseFromCueLines()` & `extractEmbeddedChineseSegments()` bóc tách chuẩn dòng chữ Hán; `normalizeSentences()` giữ nguyên nghĩa tiếng Việt có sẵn.
+- **Sửa lỗi dịch lô 1:1 ([lib/translate_utils.js](lib/translate_utils.js)):** Hạ chunk xuống 10 câu (8 worker song song), luôn fallback từng dòng `clients5` → `gtx` khi số dòng lệch, và dùng header `x-goog-api-key` + `thinkingBudget: 0` cho Gemini.
+- **Nâng cấp Kho Video lên 182 bài học 100% mở tức thì (`< 50ms`) & Bộ lọc mới ([public/data/catalog.json](public/data/catalog.json), [public/index.html](public/index.html)):**
+  - Mở rộng kho phụ đề tĩnh 1-câu từ 78 lên **182 video** (`hasExternalTranscript: true`, `autoExtractOnOpen: false`), mở là học ngay không chờ trích xuất.
+  - Tự động chạy khi dán link (`paste`), bổ sung bộ lọc **Thời lượng** (`< 5 phút`, `5–15 phút`, `> 15 phút`) và nút **🎲 Bài ngẫu nhiên**.
+
 ### `v1.6` — Khắc phục triệt để lỗi dán link YouTube (`502` / `ALL_SOURCES_BLOCKED`) & Sửa `/api/translate`
 - **Tạo bộ dịch đa tầng miễn phí dùng chung ([lib/translate_utils.js](lib/translate_utils.js)):**
   - Chuyển sang endpoint Google `clients5.google.com/translate_a/t` làm nguồn chính (không bị YouTube/Google chặn từ IP datacenter Vercel như `translate.googleapis.com`), kèm fallback `gtx` và **Gemini Flash (`gemini-2.5-flash-lite` / `gemini-2.0-flash`)** theo lô 80 câu.

@@ -10,6 +10,7 @@
 // ============================================================================
 
 import {
+  extractEmbeddedChineseSegments,
   isMostlyChinese,
   normalizeSentences,
   parseJson3,
@@ -191,6 +192,15 @@ async function extractFromTracks(videoId, title, tracks, sourcePrefix, ua, timeo
     }
     const rawSegs = await fetchTrackPayload(cleanBase, timeoutMs, ua);
     if (rawSegs.length) {
+      const embedded = normalizeSentences(extractEmbeddedChineseSegments(rawSegs));
+      if (isMostlyChinese(embedded)) {
+        return {
+          title,
+          lang: 'zh-Hans',
+          sentences: embedded,
+          source: `${sourcePrefix}-embedded-zh`,
+        };
+      }
       const zhSegs = normalizeSentences(await translateSegmentsToZh(rawSegs, trackLang(anyTrack)));
       if (isMostlyChinese(zhSegs)) {
         return {
@@ -269,7 +279,7 @@ async function tryWatchPageCaptions(videoId) {
   throw new Error('watch: no usable zh');
 }
 
-const SEED_INVIDIOUS_HOSTS = ['https://yt.chocolatemoo53.com', 'https://inv.nadeko.net'];
+const SEED_INVIDIOUS_HOSTS = ['https://yt.chocolatemoo53.com'];
 let invidiousHostCache = { hosts: SEED_INVIDIOUS_HOSTS, fetchedAt: 0, refreshing: false };
 
 function refreshInvidiousHosts() {
@@ -351,6 +361,15 @@ async function tryInvidious(videoId, host) {
 
   const rawSegs = await fetchTrackPayload(capUrl, 7500);
   if (!rawSegs.length) throw new Error('invidious: empty track payload');
+  const embedded = normalizeSentences(extractEmbeddedChineseSegments(rawSegs));
+  if (isMostlyChinese(embedded)) {
+    return {
+      title: '',
+      lang: 'zh-Hans',
+      sentences: embedded,
+      source: 'invidious-embedded-zh',
+    };
+  }
   const zhSegs = normalizeSentences(await translateSegmentsToZh(rawSegs, lang));
   if (isMostlyChinese(zhSegs)) {
     return {
@@ -518,10 +537,142 @@ async function trySupadataZeroWaste(videoId, extraKey = '', allowGenerate = true
   return null;
 }
 
+async function tryGeminiYouTubeExtract(videoId, startSec = 0, endSec = 60) {
+  const keys = String(process.env.GEMINI_API_KEY || '')
+    .split(',')
+    .map(k => k.trim())
+    .filter(Boolean);
+  if (!keys.length) return null;
+
+  const s0 = Math.max(0, Math.floor(Number(startSec) || 0));
+  const s1 = Math.max(s0 + 30, Math.floor(Number(endSec) || (s0 + 60)));
+  const prompt =
+    `Listen to this Mandarin Chinese YouTube video segment (${s0}s to ${s1}s) and read any on-screen/spoken Chinese. ` +
+    `Return ONLY a compact JSON array of short single-sentence tuples: [[startSec, endSec, "简体中文单句", "Nghĩa tiếng Việt"], ...]. ` +
+    `Use absolute video timestamps in seconds between ${s0} and ${s1}. Keep each Chinese sentence concise (1 clause/sentence).`;
+
+  const callModel = async (apiKey, model, timeoutMs = 7500) => {
+    const generationConfig = {
+      responseMimeType: 'application/json',
+      temperature: 0.1,
+      maxOutputTokens: 1200,
+    };
+    if (model.startsWith('gemini-2.5')) {
+      generationConfig.thinkingConfig = { thinkingBudget: 0 };
+    }
+    const r = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
+        },
+        body: JSON.stringify({
+          contents: [{
+            role: 'user',
+            parts: [
+              {
+                fileData: {
+                  mimeType: 'video/*',
+                  fileUri: `https://www.youtube.com/watch?v=${videoId}`,
+                },
+                videoMetadata: {
+                  startOffset: `${s0}s`,
+                  endOffset: `${s1}s`,
+                  fps: 0.5,
+                },
+              },
+              { text: prompt },
+            ],
+          }],
+          generationConfig,
+        }),
+        signal: AbortSignal.timeout(timeoutMs),
+      }
+    );
+    if (!r.ok) throw new Error(`gemini ${model} HTTP ${r.status}`);
+    const data = await r.json();
+    const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    const match = raw.match(/\[[\s\S]*\]/);
+    const parsed = JSON.parse(match ? match[0] : raw);
+    if (!Array.isArray(parsed) || !parsed.length) throw new Error('gemini empty array');
+
+    const mapped = parsed.map(item => {
+      if (Array.isArray(item)) {
+        return {
+          start: Number(item[0]) || 0,
+          end: Number(item[1]) || 0,
+          hz: String(item[2] || '').trim(),
+          vi: String(item[3] || '').trim(),
+        };
+      }
+      return {
+        start: Number(item?.start) || 0,
+        end: Number(item?.end) || 0,
+        hz: String(item?.hz || item?.text || '').trim(),
+        vi: String(item?.vi || '').trim(),
+      };
+    }).filter(x => x.hz);
+
+    if (!mapped.length) throw new Error('gemini no mapped');
+    const maxRawEnd = Math.max(...mapped.map(x => x.end || x.start));
+    const needsOffset = s0 > 0 && maxRawEnd <= (s1 - s0 + 5);
+    const adjusted = mapped.map(x => {
+      const st = needsOffset ? x.start + s0 : x.start;
+      const en = needsOffset ? x.end + s0 : x.end;
+      return {
+        start: Math.max(s0, st),
+        end: Math.max(Math.max(s0, st) + 0.6, en),
+        hz: x.hz,
+        vi: x.vi,
+      };
+    });
+
+    const sentences = normalizeSentences(adjusted);
+    if (!isMostlyChinese(sentences)) throw new Error('gemini not zh');
+    const maxEnd = Math.max(...sentences.map(s => s.end));
+    return {
+      title: '',
+      lang: 'zh-Hans',
+      sentences,
+      source: 'gemini-youtube-ai',
+      partial: maxEnd >= s1 - 12,
+      nextStartSec: s1,
+    };
+  };
+
+  for (const apiKey of keys) {
+    try {
+      return await Promise.any([
+        callModel(apiKey, 'gemini-2.5-flash-lite', 7500),
+        callModel(apiKey, 'gemini-2.0-flash', 7500),
+      ]);
+    } catch {}
+    try {
+      return await callModel(apiKey, 'gemini-2.5-flash', 7500);
+    } catch {}
+  }
+  return null;
+}
+
 const memCache = new Map();
 
 export function clearTranscriptMemoryCache() {
   memCache.clear();
+}
+
+async function getCachedHit(videoId) {
+  const memHit = memCache.get(videoId);
+  if (memHit && isMostlyChinese(memHit.sentences)) {
+    return memHit;
+  }
+  const dbHit = await getCachedTranscript(videoId);
+  if (dbHit && isMostlyChinese(dbHit.sentences)) {
+    memCache.set(videoId, dbHit);
+    return dbHit;
+  }
+  return null;
 }
 
 export default async function handler(req, res) {
@@ -533,6 +684,7 @@ export default async function handler(req, res) {
   try {
     const body = req.method === 'POST' ? (typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {})) : {};
     const videoId = String((req.query && req.query.v) || body.videoId || '').trim();
+    const mode = String((req.query && req.query.mode) || body.mode || '').trim().toLowerCase();
     const clientSupadataKey = String(body.supadataKey || '').trim();
     if (!/^[a-zA-Z0-9_-]{11}$/.test(videoId)) {
       return res.status(400).json({ error: 'Link YouTube không hợp lệ', code: 'BAD_LINK' });
@@ -540,8 +692,9 @@ export default async function handler(req, res) {
 
     // 1. Server-side Quota Check (3 free videos/day, reset 00:00 UTC+7; built-in curated library is always free)
     const isCuratedLibrary = CURATED_VIDEO_IDS.has(videoId);
+    let quotaCheck = null;
     if (!isCuratedLibrary) {
-      const quotaCheck = await checkVideoAllowed(req, videoId);
+      quotaCheck = await checkVideoAllowed(req, videoId);
       if (!quotaCheck.allowed) {
         return res.status(403).json({
           error: 'Bạn đã dùng hết 3/3 video miễn phí hôm nay. Nâng cấp Premium để học vô hạn!',
@@ -551,18 +704,88 @@ export default async function handler(req, res) {
       }
     }
 
-    // 2. Layer 0: Shared Cache (In-memory -> Supabase Postgres `video_transcripts`)
-    let winner = null;
-    const memHit = memCache.get(videoId);
-    if (memHit && isMostlyChinese(memHit.sentences)) {
-      winner = memHit;
-    } else {
-      const dbHit = await getCachedTranscript(videoId);
-      if (dbHit && isMostlyChinese(dbHit.sentences)) {
-        memCache.set(videoId, dbHit);
-        winner = dbHit;
+    // Fast Mode A: `check` -> instant quota + shared cache probe (<150ms)
+    if (mode === 'check') {
+      const hit = await getCachedHit(videoId);
+      if (hit) {
+        const updatedQuota = isCuratedLibrary ? null : await recordVideoUsage(req, videoId);
+        res.setHeader('X-Transcript-Source', hit.source || 'supabase-cache');
+        return res.status(200).json(
+          updatedQuota
+            ? { ...hit, cached: true, allowed: true, quota: updatedQuota }
+            : { ...hit, cached: true, allowed: true, curated: true }
+        );
       }
+      return res.status(200).json({
+        cached: false,
+        allowed: true,
+        curated: isCuratedLibrary,
+        quota: quotaCheck?.quota || null,
+      });
     }
+
+    // Fast Mode B: `commit_client` -> validate & persist browser-extracted transcript to shared cache
+    if (mode === 'commit_client') {
+      const rawSents = Array.isArray(body.sentences) ? body.sentences.slice(0, 800) : [];
+      const cleanSentences = normalizeSentences(rawSents);
+      if (!isMostlyChinese(cleanSentences)) {
+        return res.status(422).json({
+          error: 'Phụ đề không đạt chuẩn tiếng Trung (>= 25% Hán tự).',
+          code: 'NOT_CHINESE',
+        });
+      }
+      const payload = {
+        videoId,
+        title: String(body.title || '').slice(0, 300),
+        lang: String(body.lang || 'zh-Hans').slice(0, 32),
+        sentences: cleanSentences,
+        source: String(body.source || 'browser-invidious').slice(0, 64),
+      };
+      memCache.set(videoId, payload);
+      await saveCachedTranscript(payload);
+      const updatedQuota = isCuratedLibrary ? null : await recordVideoUsage(req, videoId);
+      res.setHeader('X-Transcript-Source', payload.source);
+      return res.status(200).json({
+        ok: true,
+        cached: true,
+        curated: isCuratedLibrary,
+        quota: updatedQuota,
+      });
+    }
+
+    // Fast Mode C: `extend_gemini` -> extract next slice [startSec, endSec] and merge into cache
+    if (mode === 'extend_gemini') {
+      const s0 = Math.max(0, Math.floor(Number(body.startSec) || 150));
+      const s1 = Math.max(s0 + 30, Math.floor(Number(body.endSec) || (s0 + 150)));
+      const slice = await tryGeminiYouTubeExtract(videoId, s0, s1);
+      const existing = await getCachedHit(videoId);
+      const prevSents = Array.isArray(existing?.sentences) ? existing.sentences : [];
+      if (!slice || !slice.sentences.length) {
+        return res.status(200).json({
+          sentences: prevSents,
+          partial: false,
+          nextStartSec: s1,
+        });
+      }
+      const merged = normalizeSentences([...prevSents, ...slice.sentences]);
+      const updatedPayload = {
+        videoId,
+        title: existing?.title || slice.title || '',
+        lang: existing?.lang || 'zh-Hans',
+        sentences: merged,
+        source: existing?.source || 'gemini-youtube-ai',
+      };
+      memCache.set(videoId, updatedPayload);
+      await saveCachedTranscript(updatedPayload);
+      return res.status(200).json({
+        sentences: merged,
+        partial: Boolean(slice.partial),
+        nextStartSec: slice.nextStartSec,
+      });
+    }
+
+    // 2. Layer 0: Shared Cache (In-memory -> Supabase Postgres `video_transcripts`)
+    let winner = await getCachedHit(videoId);
 
     if (winner) {
       const updatedQuota = isCuratedLibrary ? null : await recordVideoUsage(req, videoId);
@@ -570,10 +793,11 @@ export default async function handler(req, res) {
       return res.status(200).json(updatedQuota ? { ...winner, quota: updatedQuota } : { ...winner, curated: true });
     }
 
-    // 3. Layer 1 + Layer 2 raced in parallel with self-healing Invidious mirrors (< 14s cap)
+    // 3. Layer 1 + Layer 2 + 250ms-hedged parallel Gemini YouTube AI raced in parallel (< 9.5s cap)
     let noCaptions = false;
     const bases = customBackendBases();
     const invHosts = getHealthyInvidiousHosts();
+    const geminiRaced = Boolean((process.env.GEMINI_API_KEY || '').trim() && !bases.includes('https://mock-transcript.local'));
     const racers = [
       ...bases.map(b => tryCustomBackend(videoId, b)),
       tryInnerTubeWithKey(videoId),
@@ -581,10 +805,19 @@ export default async function handler(req, res) {
       ...invHosts.map(h => tryInvidious(videoId, h)),
       tryPiped(videoId, 'https://api.piped.private.coffee'),
     ];
+    if (geminiRaced) {
+      racers.push(
+        new Promise(r => setTimeout(r, 250)).then(async () => {
+          const g = await tryGeminiYouTubeExtract(videoId, 0, 60);
+          if (g && isMostlyChinese(g.sentences)) return g;
+          throw new Error('gemini-yt: no zh');
+        })
+      );
+    }
     try {
       const raceWin = await Promise.race([
         Promise.any(racers),
-        new Promise((_, reject) => setTimeout(() => reject(new Error('RACE_TIMEOUT')), 14000)),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('RACE_TIMEOUT')), 9500)),
       ]);
       if (raceWin && isMostlyChinese(raceWin.sentences)) {
         winner = raceWin;
@@ -603,6 +836,14 @@ export default async function handler(req, res) {
       );
       if (supaRes && isMostlyChinese(supaRes.sentences)) {
         winner = supaRes;
+      }
+    }
+
+    // 5. Layer 4: Official Gemini YouTube Video AI fallback (only if not already raced in Step 3)
+    if (!winner && !geminiRaced && (process.env.GEMINI_API_KEY || '').trim() && !bases.includes('https://mock-transcript.local')) {
+      const gemRes = await tryGeminiYouTubeExtract(videoId, 0, 60);
+      if (gemRes && isMostlyChinese(gemRes.sentences)) {
+        winner = gemRes;
       }
     }
 
