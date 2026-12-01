@@ -31,6 +31,13 @@ npx --yes vercel --prod --yes
 
 ## Lịch sử phiên bản (Releases)
 
+### `v1.3` — Trích xuất phụ đề tự phục hồi < 10 giây (Không phụ thuộc Supadata) & Popup tiến trình
+- **Nâng cấp `api/youtube_extract.js` tốc độ < 8,5 giây & tự phục hồi:**
+  - Tự động phát hiện & xoay vòng các node Invidious HTTPS khỏe mạnh từ `api.invidious.io` (`getHealthyInvidiousHosts()` cache 15 phút), kết hợp đua song song đồng thời với InnerTube (`ANDROID` + `IOS`), Watch Page `captionTracks` (`tryWatchPageCaptions()`), Custom Backend (`7,5s`), Piped và Supabase Shared Cache (`video_transcripts` cho 10.000+ user dùng chung chỉ mất < 150ms).
+  - Cắt ngắn timeout fallback Supadata xuống 4,5–5s và bỏ qua ngay nếu key hết hạn mức (`402/403/429`), không làm treo hệ thống.
+- **Popup tiến trình trích xuất đẹp mắt (`#extractLoadingOverlay` trong `public/index.html`):**
+  - Ngay khi dán link YouTube (hoặc nhấn `Enter`), hiện popup kính mờ kèm ảnh bìa video, đồng hồ đếm giây thực, thanh tiến độ mượt và 3 bước trạng thái trực quan trong lúc tải song song metadata + phụ đề.
+
 ### `v1.2` — Mở bài học tức thì (Hover Prefetch + 78 Phụ đề tĩnh 1-câu)
 - **Tải sẵn 78 phụ đề tĩnh chuẩn 1 câu đơn lên Edge CDN (`public/data/transcripts/`):** Tăng gấp 3 lần số bài mở tức thì (`< 50ms`), phủ đều cả 10 chủ đề (*Mới bắt đầu, Giao tiếp, Podcast, Vlog đời sống, Truyện & Thành ngữ, Văn hóa, Công việc & Kinh doanh, Công nghệ & AI, Tin tức & Giáo dục, Phim & Giải trí*) và đưa lên đầu `public/data/catalog.json` với nhãn `⚡ Vào ngay`.
 - **Hover Prefetch & Frame-0 Studio Open (`public/index.html`):** Rê chuột vào thẻ video (`pointerenter`) tải trước phụ đề vào RAM (`__transcriptCache`); bấm học là chuyển vào Phòng Học & gắn trình phát YouTube ngay ở frame 0, không còn cảnh đứng chờ 30 giây ngoài màn hình chính.

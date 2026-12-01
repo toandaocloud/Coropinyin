@@ -1853,6 +1853,50 @@
     </div>
   </div>
 
+  <!-- Sleek Animated YouTube Extraction Progress Modal -->
+  <div id="extractLoadingOverlay" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-4">
+    <div id="extractLoadingCard" class="modal-card bg-white rounded-3xl border border-slate-200 max-w-md w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 text-emerald-600 animate-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.5" stroke-opacity="0.22"/><path d="M12 3a9 9 0 0 1 9 9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+          </div>
+          <div>
+            <div class="text-sm font-extrabold text-slate-900">Đang lấy phụ đề video...</div>
+            <div class="text-[11px] font-medium text-slate-500">Đang chọn nguồn nhanh nhất &bull; <span id="extractModalTimer" class="font-mono font-bold text-emerald-700">0.0s</span></div>
+          </div>
+        </div>
+        <button id="btnCloseExtractModal" type="button" class="w-7 h-7 rounded-full flex items-center justify-center text-slate-400 hover:bg-slate-100 hover:text-slate-700 font-bold text-sm transition" title="Đóng popup">✕</button>
+      </div>
+
+      <div class="relative aspect-video rounded-2xl overflow-hidden bg-slate-900 border border-slate-200/80">
+        <img id="extractModalThumb" alt="Video preview" class="w-full h-full object-cover" />
+        <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/20 to-transparent"></div>
+        <div class="absolute bottom-2.5 inset-x-3">
+          <div id="extractModalTitle" class="text-xs font-extrabold text-white line-clamp-2 leading-snug">Đang nhận diện video YouTube...</div>
+        </div>
+      </div>
+
+      <div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
+        <div id="extractModalBar" class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-300" style="width: 28%"></div>
+      </div>
+
+      <div class="space-y-2 text-xs">
+        <div id="extractStep1" class="flex items-center gap-2 font-bold text-emerald-700">
+          <span>✅</span><span>Nhận diện video YouTube &amp; kiểm tra kho phụ đề</span>
+        </div>
+        <div id="extractStep2" class="flex items-center gap-2 font-bold text-slate-800">
+          <span class="animate-pulse">⏳</span><span>Trích xuất phụ đề tiếng Trung chuẩn từng 0,01 giây</span>
+        </div>
+        <div id="extractStep3" class="flex items-center gap-2 font-medium text-slate-400">
+          <span>○</span><span>Tách chuẩn từng câu đơn &amp; mở Phòng Học</span>
+        </div>
+      </div>
+
+      <div class="text-[11px] text-center text-slate-400 font-medium">Thường hoàn tất trong 1–5 giây &bull; Tự động lưu cache dùng chung</div>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
     // 1. DICTIONARY, PINYIN & VIETNAMESE BOI ENGINE
@@ -3797,6 +3841,59 @@ ${errors.join(' | ')}`);
       }
     }
 
+    let __extractTimerId = null;
+    function openExtractModal(videoId, title = '') {
+      const ov = document.getElementById('extractLoadingOverlay');
+      const thumbEl = document.getElementById('extractModalThumb');
+      const titleEl = document.getElementById('extractModalTitle');
+      const timerEl = document.getElementById('extractModalTimer');
+      const barEl = document.getElementById('extractModalBar');
+      if (thumbEl && videoId) thumbEl.src = `https://i.ytimg.com/vi/${encodeURIComponent(videoId)}/hqdefault.jpg`;
+      if (titleEl) titleEl.textContent = title || `Video YouTube (${videoId})`;
+      if (timerEl) timerEl.textContent = '0.0s';
+      if (barEl) barEl.style.width = '30%';
+      updateExtractModalStep(2);
+
+      if (__extractTimerId) clearInterval(__extractTimerId);
+      const t0 = Date.now();
+      __extractTimerId = setInterval(() => {
+        const el = document.getElementById('extractModalTimer');
+        if (el) el.textContent = `${((Date.now() - t0) / 1000).toFixed(1)}s`;
+      }, 100);
+
+      if (typeof CoroMotion !== 'undefined') CoroMotion.openModalOverlay(ov);
+      else ov?.classList.remove('hidden');
+    }
+
+    function updateExtractModalStep(step, title = '', readyMsg = '') {
+      const titleEl = document.getElementById('extractModalTitle');
+      const barEl = document.getElementById('extractModalBar');
+      const s1 = document.getElementById('extractStep1');
+      const s2 = document.getElementById('extractStep2');
+      const s3 = document.getElementById('extractStep3');
+      if (title && titleEl) titleEl.textContent = title;
+      if (step === 2) {
+        if (barEl) barEl.style.width = '58%';
+        if (s1) { s1.className = 'flex items-center gap-2 font-bold text-emerald-700'; s1.innerHTML = '<span>✅</span><span>Nhận diện video YouTube &amp; kiểm tra kho phụ đề</span>'; }
+        if (s2) { s2.className = 'flex items-center gap-2 font-bold text-slate-800'; s2.innerHTML = '<span class="animate-pulse">⏳</span><span>Trích xuất phụ đề tiếng Trung chuẩn từng 0,01 giây</span>'; }
+        if (s3) { s3.className = 'flex items-center gap-2 font-medium text-slate-400'; s3.innerHTML = '<span>○</span><span>Tách chuẩn từng câu đơn &amp; mở Phòng Học</span>'; }
+      } else if (step >= 3) {
+        if (barEl) barEl.style.width = '100%';
+        if (s2) { s2.className = 'flex items-center gap-2 font-bold text-emerald-700'; s2.innerHTML = '<span>✅</span><span>Đã lấy xong phụ đề tiếng Trung chuẩn gốc</span>'; }
+        if (s3) { s3.className = 'flex items-center gap-2 font-extrabold text-emerald-700'; s3.innerHTML = `<span>🚀</span><span>${escapeHtml(readyMsg || 'Đang mở Phòng Học ngay...')}</span>`; }
+      }
+    }
+
+    function closeExtractModal() {
+      if (__extractTimerId) {
+        clearInterval(__extractTimerId);
+        __extractTimerId = null;
+      }
+      const ov = document.getElementById('extractLoadingOverlay');
+      if (typeof CoroMotion !== 'undefined') CoroMotion.closeModalOverlay(ov);
+      else ov?.classList.add('hidden');
+    }
+
     async function handleCreateFromYouTube() {
       const urlVal = document.getElementById('ytUrlInput').value.trim();
       const modeVal = document.getElementById('ytSubModeSelect').value;
@@ -3866,24 +3963,34 @@ ${errors.join(' | ')}`);
       const existing = state.videos.find(v => v.videoId === videoId);
       if (existing && modeVal === 'auto' && (existing.isCurated || isPremiumActive() || openedToday)) {
         statusBox.innerHTML = '✅ Video đã sẵn sàng! Đang mở Phòng Học tại câu đang học...';
-        setTimeout(() => openVideoInStudio(existing), 250);
+        openVideoInStudio(existing);
         return;
       }
 
-      const meta = await fetchYouTubeMetadata(videoId);
+      // Open sleek animated Extraction Popup immediately while racing metadata + transcript in parallel!
+      openExtractModal(videoId);
+      const metaPromise = fetchYouTubeMetadata(videoId).then(m => {
+        if (m?.title) updateExtractModalStep(2, m.title);
+        return m;
+      }).catch(() => ({ title: `Video YouTube (${videoId})`, author: 'YouTube' }));
 
       if (typeof window.__fetchFromLocalBackend === 'function') {
         try {
           window.__lastExtractErr = '';
-          statusBox.innerHTML = '⚡ Đang trích xuất phụ đề tiếng Trung (Supabase Cache → Self-Hosted Backend → Fallback)...';
+          statusBox.innerHTML = '⚡ Đang lấy phụ đề video tiếng Trung chuẩn gốc...';
           const backendResult = await window.__fetchFromLocalBackend(videoId, modeVal);
+          const meta = await metaPromise;
           if (backendResult && backendResult.sentences && backendResult.sentences.length) {
             const newVid = createCustomVideoObject(videoId, backendResult.title || meta.title, meta.author, backendResult.sentences, false, null, 'youtube');
+            updateExtractModalStep(3, newVid.title, `Đã lấy xong ${newVid.sentences.length} câu! Đang vào bài học...`);
             statusBox.innerHTML = `✅ Đã lấy thành công ${newVid.sentences.length} câu phụ đề tiếng Trung! Đang mở Phòng Học...`;
+            await new Promise(r => setTimeout(r, 260));
+            closeExtractModal();
             openVideoInStudio(newVid);
             return;
           }
         } catch (err) {
+          closeExtractModal();
           if (err.code === 'QUOTA_EXCEEDED' || err.status === 403) {
             statusBox.innerHTML = `
               <div class="p-3 rounded-xl bg-rose-50 border border-rose-300 text-rose-900 space-y-2">
@@ -3898,6 +4005,9 @@ ${errors.join(' | ')}`);
           window.__lastExtractErr = err.message;
         }
       }
+
+      closeExtractModal();
+      const meta = await metaPromise;
 
       if (modeVal === 'ai_audio') {
         switchHeroTab('upload');
@@ -5923,9 +6033,17 @@ ${errors.join(' | ')}`);
           openPremiumModalSafe(false);
         }
       };
+      document.getElementById('btnCloseExtractModal')?.addEventListener('click', closeExtractModal);
       ytUrlInputEl?.addEventListener('paste', blockIfQuotaLocked);
       ytUrlInputEl?.addEventListener('keydown', (e) => {
-        if (isQuotaLockedNow() && e.key !== 'Tab' && e.key !== 'Escape') blockIfQuotaLocked(e);
+        if (isQuotaLockedNow() && e.key !== 'Tab' && e.key !== 'Escape') {
+          blockIfQuotaLocked(e);
+          return;
+        }
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          handleCreateFromYouTube();
+        }
       });
       ytUrlInputEl?.addEventListener('input', (e) => {
         const badge = document.getElementById('detectedPlatformBadge');

@@ -209,93 +209,140 @@ async function translateSegmentsToZh(segments, srcLang) {
   return out.filter(Boolean);
 }
 
-async function tryInnerTubeWithKey(videoId) {
-  let lastErr = null;
-  let sawTracks = false;
-  let anyClientOk = false;
-  let triedGtxFallback = false;
-
-  async function runClients(apiKey) {
-    for (const client of INNERTUBE_CLIENTS) {
-      try {
-        const data = await innertubePlayer(videoId, apiKey, client);
-        anyClientOk = true;
-        const title = data?.videoDetails?.title || '';
-        const tracks = data?.captions?.playerCaptionsTracklistRenderer?.captionTracks || [];
-        if (!tracks.length) continue;
-        sawTracks = true;
-        const ua = client.ua || UA_BROWSER;
-
-        const zhTrack = pickBestChineseTrack(tracks);
-        if (zhTrack && zhTrack.baseUrl) {
-          const sentences = normalizeSentences(await fetchTrackPayload(zhTrack.baseUrl.replace('&fmt=srv3', ''), 9000, ua));
-          if (isMostlyChinese(sentences)) {
-            return {
-              title,
-              lang: trackLang(zhTrack) || 'zh-Hans',
-              sentences,
-              source: `innertube-${client.clientName.toLowerCase()}`,
-            };
-          }
-        }
-
-        const anyTrack = pickBestAnyTrack(tracks);
-        if (anyTrack && anyTrack.baseUrl) {
-          const cleanBase = anyTrack.baseUrl.replace('&fmt=srv3', '');
-          const sep = cleanBase.includes('?') ? '&' : '?';
-          const sentences = normalizeSentences(
-            await fetchTrackPayload(`${cleanBase}${sep}tlang=zh-Hans`, 9000, ua)
-          );
-          if (isMostlyChinese(sentences)) {
-            return {
-              title,
-              lang: 'zh-Hans',
-              sentences,
-              source: `innertube-tlang-${trackLang(anyTrack) || 'auto'}`,
-            };
-          }
-          if (!triedGtxFallback) {
-            triedGtxFallback = true;
-            const rawSegs = await fetchTrackPayload(cleanBase, 9000, ua);
-            if (rawSegs.length) {
-              const zhSegs = normalizeSentences(await translateSegmentsToZh(rawSegs, trackLang(anyTrack)));
-              if (isMostlyChinese(zhSegs)) {
-                return {
-                  title,
-                  lang: 'zh-Hans',
-                  sentences: zhSegs,
-                  source: `innertube-gtx-${trackLang(anyTrack) || 'auto'}-to-zh`,
-                };
-              }
-            }
-          }
-        }
-      } catch (e) {
-        lastErr = e;
-      }
+async function extractFromTracks(videoId, title, tracks, sourcePrefix, ua, timeoutMs = 5500) {
+  const zhTrack = pickBestChineseTrack(tracks);
+  if (zhTrack && zhTrack.baseUrl) {
+    const sentences = normalizeSentences(await fetchTrackPayload(zhTrack.baseUrl.replace('&fmt=srv3', ''), timeoutMs, ua));
+    if (isMostlyChinese(sentences)) {
+      return {
+        title,
+        lang: trackLang(zhTrack) || 'zh-Hans',
+        sentences,
+        source: `${sourcePrefix}-zh`,
+      };
     }
-    return null;
   }
 
-  // 1. Keyless mobile InnerTube first (zero watch-page scrape overhead)
-  const keylessHit = await runClients('');
-  if (keylessHit) return keylessHit;
+  const anyTrack = pickBestAnyTrack(tracks);
+  if (anyTrack && anyTrack.baseUrl) {
+    const cleanBase = anyTrack.baseUrl.replace('&fmt=srv3', '');
+    const sep = cleanBase.includes('?') ? '&' : '?';
+    const sentences = normalizeSentences(await fetchTrackPayload(`${cleanBase}${sep}tlang=zh-Hans`, timeoutMs, ua));
+    if (isMostlyChinese(sentences)) {
+      return {
+        title,
+        lang: 'zh-Hans',
+        sentences,
+        source: `${sourcePrefix}-tlang-${trackLang(anyTrack) || 'auto'}`,
+      };
+    }
+    const rawSegs = await fetchTrackPayload(cleanBase, timeoutMs, ua);
+    if (rawSegs.length) {
+      const zhSegs = normalizeSentences(await translateSegmentsToZh(rawSegs, trackLang(anyTrack)));
+      if (isMostlyChinese(zhSegs)) {
+        return {
+          title,
+          lang: 'zh-Hans',
+          sentences: zhSegs,
+          source: `${sourcePrefix}-gtx-${trackLang(anyTrack) || 'auto'}-to-zh`,
+        };
+      }
+    }
+  }
+  return null;
+}
 
-  // 2. Retry with scraped API key only if keyless did not find any captions yet
+async function tryInnerTubeWithKey(videoId) {
+  let sawTracks = false;
+  let anyClientOk = false;
+
+  const tryClient = async (client, apiKey = '') => {
+    const data = await innertubePlayer(videoId, apiKey, client);
+    anyClientOk = true;
+    const title = data?.videoDetails?.title || '';
+    const tracks = data?.captions?.playerCaptionsTracklistRenderer?.captionTracks || [];
+    if (!tracks.length) throw new Error('no tracks');
+    sawTracks = true;
+    const hit = await extractFromTracks(videoId, title, tracks, `innertube-${client.clientName.toLowerCase()}`, client.ua || UA_BROWSER, 5500);
+    if (hit) return hit;
+    throw new Error('innertube: no usable zh track');
+  };
+
+  // Race ANDROID & IOS keyless clients simultaneously (< 5.5s)
+  try {
+    return await Promise.any(INNERTUBE_CLIENTS.slice(0, 2).map(c => tryClient(c, '')));
+  } catch {}
+
   if (!sawTracks) {
     try {
       const apiKey = await getInnertubeKey(videoId);
-      const keyedHit = await runClients(apiKey);
-      if (keyedHit) return keyedHit;
-    } catch (e) {
-      lastErr = lastErr || e;
-    }
+      return await Promise.any(INNERTUBE_CLIENTS.slice(0, 2).map(c => tryClient(c, apiKey)));
+    } catch {}
   }
 
   if (!sawTracks && anyClientOk) throw new NoCaptionsError();
-  if (!sawTracks && lastErr) throw lastErr;
-  if (!sawTracks) throw new NoCaptionsError();
-  throw lastErr || new Error('innertube: no usable zh track');
+  throw new Error('innertube: no usable zh track');
+}
+
+async function tryWatchPageCaptions(videoId) {
+  const r = await fetch(`https://www.youtube.com/watch?v=${videoId}&hl=zh-CN`, {
+    headers: { 'User-Agent': UA_BROWSER, 'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8' },
+    signal: AbortSignal.timeout(5500),
+  });
+  if (!r.ok) throw new Error('watch status ' + r.status);
+  const html = await r.text();
+  const marker = '"captionTracks":';
+  const idx = html.indexOf(marker);
+  if (idx === -1) throw new Error('watch: no captionTracks');
+  const start = html.indexOf('[', idx);
+  if (start === -1) throw new Error('watch: bad captionTracks');
+  let depth = 0;
+  let end = -1;
+  for (let i = start; i < Math.min(html.length, start + 30000); i++) {
+    const ch = html[i];
+    if (ch === '[') depth++;
+    else if (ch === ']') {
+      depth--;
+      if (depth === 0) { end = i + 1; break; }
+    }
+  }
+  if (end === -1) throw new Error('watch: unclosed captionTracks');
+  const tracks = JSON.parse(html.slice(start, end));
+  if (!Array.isArray(tracks) || !tracks.length) throw new Error('watch: empty tracks');
+  const titleM = html.match(/<title>(.*?)<\/title>/i);
+  const title = titleM ? titleM[1].replace(/\s*-\s*YouTube\s*$/i, '').trim() : '';
+  const hit = await extractFromTracks(videoId, title, tracks, 'watch-page', UA_BROWSER, 5500);
+  if (hit) return hit;
+  throw new Error('watch: no usable zh');
+}
+
+const SEED_INVIDIOUS_HOSTS = ['https://yt.chocolatemoo53.com', 'https://inv.nadeko.net'];
+let invidiousHostCache = { hosts: SEED_INVIDIOUS_HOSTS, fetchedAt: 0 };
+
+async function getHealthyInvidiousHosts() {
+  if (Date.now() - invidiousHostCache.fetchedAt < 15 * 60 * 1000 && invidiousHostCache.hosts.length) {
+    return invidiousHostCache.hosts;
+  }
+  try {
+    const r = await fetch('https://api.invidious.io/instances.json?sort_by=health', {
+      headers: { 'User-Agent': UA_BROWSER },
+      signal: AbortSignal.timeout(2500),
+    });
+    if (r.ok) {
+      const list = await r.json();
+      const dynamic = (Array.isArray(list) ? list : [])
+        .map(([, meta]) => meta)
+        .filter(m => m && m.type === 'https' && m.uri && m.uri.startsWith('https://') && !/\.ygg$|\.onion/i.test(m.uri))
+        .map(m => m.uri.replace(/\/+$/, ''));
+      const merged = [...new Set([...SEED_INVIDIOUS_HOSTS, ...dynamic])].slice(0, 5);
+      if (merged.length) {
+        invidiousHostCache = { hosts: merged, fetchedAt: Date.now() };
+        return merged;
+      }
+    }
+  } catch {}
+  invidiousHostCache.fetchedAt = Date.now() - 12 * 60 * 1000;
+  return SEED_INVIDIOUS_HOSTS;
 }
 
 function customBackendBases() {
@@ -306,51 +353,26 @@ function customBackendBases() {
 }
 
 async function tryCustomBackend(videoId, base) {
-  const endpoints = [
-    { url: `${base}/extract?videoId=${encodeURIComponent(videoId)}`, method: 'GET' },
-    {
-      url: `${base}/api/youtube-extract`,
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ videoId, forceAi: false }),
-    },
-  ];
-  let lastErr = new Error('custom backend failed');
-  for (const ep of endpoints) {
-    try {
-      const r = await fetch(ep.url, {
-        method: ep.method,
-        headers: ep.headers,
-        body: ep.body,
-        signal: AbortSignal.timeout(18000),
-      });
-      if (!r.ok) {
-        lastErr = new Error('custom backend status ' + r.status);
-        continue;
-      }
-      const d = await r.json();
-      const sentences = normalizeSentences(d?.sentences || []);
-      if (!isMostlyChinese(sentences)) {
-        lastErr = new Error('custom backend: not zh');
-        continue;
-      }
-      return {
-        title: d.title || '',
-        lang: d.lang || 'zh-Hans',
-        sentences,
-        source: d.source || 'custom-unlimited-backend',
-      };
-    } catch (e) {
-      lastErr = e;
-    }
-  }
-  throw lastErr;
+  const r = await fetch(`${base}/extract?videoId=${encodeURIComponent(videoId)}`, {
+    method: 'GET',
+    signal: AbortSignal.timeout(7500),
+  });
+  if (!r.ok) throw new Error('custom backend status ' + r.status);
+  const d = await r.json();
+  const sentences = normalizeSentences(d?.sentences || []);
+  if (!isMostlyChinese(sentences)) throw new Error('custom backend: not zh');
+  return {
+    title: d.title || '',
+    lang: d.lang || 'zh-Hans',
+    sentences,
+    source: d.source || 'custom-unlimited-backend',
+  };
 }
 
 async function tryInvidious(videoId, host) {
   const r = await fetch(`${host}/api/v1/captions/${videoId}`, {
     headers: { Accept: 'application/json', 'User-Agent': UA_BROWSER },
-    signal: AbortSignal.timeout(8000),
+    signal: AbortSignal.timeout(5500),
   });
   if (!r.ok) throw new Error('invidious status ' + r.status);
   const d = await r.json();
@@ -361,13 +383,13 @@ async function tryInvidious(videoId, host) {
   const lang = trackLang(chosen);
 
   if (/^(zh|cmn|yue)/i.test(lang)) {
-    const sentences = normalizeSentences(await fetchTrackPayload(capUrl, 8000));
+    const sentences = normalizeSentences(await fetchTrackPayload(capUrl, 5500));
     if (isMostlyChinese(sentences)) {
       return { title: '', lang: lang || 'zh-Hans', sentences, source: 'invidious' };
     }
   }
 
-  const rawSegs = await fetchTrackPayload(capUrl, 8000);
+  const rawSegs = await fetchTrackPayload(capUrl, 5500);
   if (rawSegs.length) {
     const zhSegs = normalizeSentences(await translateSegmentsToZh(rawSegs, lang));
     if (isMostlyChinese(zhSegs)) {
@@ -472,7 +494,7 @@ async function trySupadataZeroWaste(videoId, extraKey = '', allowGenerate = true
     try {
       const r1 = await fetch(`https://api.supadata.ai/v1/youtube/transcript?videoId=${videoId}&lang=zh-Hans&text=false`, {
         headers: { 'x-api-key': key },
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(4500),
       });
       if (r1.status === 402 || r1.status === 429 || r1.status === 401 || r1.status === 403) continue;
 
@@ -483,7 +505,7 @@ async function trySupadataZeroWaste(videoId, extraKey = '', allowGenerate = true
         if (res1?.needsExactLang) {
           const rExact = await fetch(`https://api.supadata.ai/v1/youtube/transcript?videoId=${videoId}&lang=${encodeURIComponent(res1.needsExactLang)}&text=false`, {
             headers: { 'x-api-key': key },
-            signal: AbortSignal.timeout(8000),
+            signal: AbortSignal.timeout(4500),
           });
           if (rExact.ok) {
             const dExact = await rExact.json();
@@ -498,7 +520,7 @@ async function trySupadataZeroWaste(videoId, extraKey = '', allowGenerate = true
       // Retry without lang filter to fetch any native track (and translate to zh-Hans if needed)
       const rNoLang = await fetch(`https://api.supadata.ai/v1/youtube/transcript?videoId=${videoId}&text=false`, {
         headers: { 'x-api-key': key },
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(4500),
       });
       if (rNoLang.status === 402 || rNoLang.status === 429 || rNoLang.status === 401 || rNoLang.status === 403) continue;
 
@@ -512,17 +534,18 @@ async function trySupadataZeroWaste(videoId, extraKey = '', allowGenerate = true
       if (allowGenerate) {
         const rg = await fetch(`https://api.supadata.ai/v1/youtube/transcript?videoId=${videoId}&lang=zh-Hans&text=false&mode=generate`, {
           headers: { 'x-api-key': key },
-          signal: AbortSignal.timeout(20000),
+          signal: AbortSignal.timeout(5000),
         });
+        if (rg.status === 402 || rg.status === 429 || rg.status === 401 || rg.status === 403) continue;
         if (rg.ok) {
           let dg = await rg.json();
           if (dg?.jobId && !Array.isArray(dg?.content)) {
-            const deadline = Date.now() + 20000;
+            const deadline = Date.now() + 5000;
             while (Date.now() < deadline) {
-              await new Promise(r => setTimeout(r, 1500));
+              await new Promise(r => setTimeout(r, 1000));
               const rPoll = await fetch(`https://api.supadata.ai/v1/transcript/${encodeURIComponent(dg.jobId)}`, {
                 headers: { 'x-api-key': key },
-                signal: AbortSignal.timeout(6000),
+                signal: AbortSignal.timeout(4000),
               });
               if (!rPoll.ok) break;
               const dPoll = await rPoll.json();
@@ -594,19 +617,22 @@ export default async function handler(req, res) {
       return res.status(200).json(updatedQuota ? { ...winner, quota: updatedQuota } : { ...winner, curated: true });
     }
 
-    // 3. Layer 1 + Layer 2 raced in parallel (Custom Backend + InnerTube + Piped + Invidious)
+    // 3. Layer 1 + Layer 2 raced in parallel with self-healing Invidious mirrors (< 8.5s cap)
     let noCaptions = false;
     const bases = customBackendBases();
+    const invHosts = await getHealthyInvidiousHosts();
     const racers = [
       ...bases.map(b => tryCustomBackend(videoId, b)),
       tryInnerTubeWithKey(videoId),
+      tryWatchPageCaptions(videoId),
+      ...invHosts.map(h => tryInvidious(videoId, h)),
       tryPiped(videoId, 'https://api.piped.private.coffee'),
-      tryPiped(videoId, 'https://pipedapi.kavin.rocks'),
-      tryInvidious(videoId, 'https://inv.nadeko.net'),
-      tryInvidious(videoId, 'https://invidious.nerdvpn.de'),
     ];
     try {
-      const raceWin = await Promise.any(racers);
+      const raceWin = await Promise.race([
+        Promise.any(racers),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('RACE_TIMEOUT')), 8500)),
+      ]);
       if (raceWin && isMostlyChinese(raceWin.sentences)) {
         winner = raceWin;
       }
