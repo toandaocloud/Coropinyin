@@ -4270,22 +4270,57 @@ ${errors.join(' | ')}`);
     // =========================================================================
     // 6. STUDIO RENDERING, DICTATION GRADING & SHADOWING ENGINE
     // =========================================================================
+    const __transcriptCache = new Map();
+    const __transcriptInFlight = new Map();
+
+    function prefetchVideoTranscript(videoId) {
+      if (!videoId) return Promise.resolve(null);
+      if (__transcriptCache.has(videoId)) return Promise.resolve(__transcriptCache.get(videoId));
+      if (__transcriptInFlight.has(videoId)) return __transcriptInFlight.get(videoId);
+      const p = fetch(`/data/transcripts/${encodeURIComponent(videoId)}.json`, { cache: 'force-cache' })
+        .then(r => (r.ok ? r.json() : null))
+        .then(sents => {
+          if (Array.isArray(sents) && sents.length) {
+            __transcriptCache.set(videoId, sents);
+            return sents;
+          }
+          return null;
+        })
+        .catch(() => null)
+        .finally(() => __transcriptInFlight.delete(videoId));
+      __transcriptInFlight.set(videoId, p);
+      return p;
+    }
+
     let __openingCuratedId = null;
     async function openVideoInStudio(videoObj) {
       if (!videoObj) return;
-      // Lazy-load verified Chinese transcript for curated library videos
-      if ((!Array.isArray(videoObj.sentences) || !videoObj.sentences.length) && videoObj.videoId) {
+      const needsFetch = (!Array.isArray(videoObj.sentences) || !videoObj.sentences.length) && !!videoObj.videoId;
+
+      // Frame-0 instant switch to Study Studio + mount YouTube player immediately so there is ZERO wait!
+      switchView('studio');
+      document.getElementById('studioVideoTitle').textContent = videoObj.title || 'Đang mở bài học...';
+      if (needsFetch && !__transcriptCache.has(videoObj.videoId)) {
+        const cntEl = document.getElementById('studioSentenceCounter');
+        const stripEl = document.getElementById('studioSentenceStrip');
+        if (cntEl) cntEl.textContent = 'Đang tải phụ đề...';
+        if (stripEl) stripEl.innerHTML = '<span class="text-xs text-slate-400 font-medium">⏳ Đang tải nhanh phụ đề tiếng Trung chuẩn gốc...</span>';
+      }
+      if (videoObj.videoId && !videoObj.isLocalMedia) {
+        const earlyIdx = Math.max(0, Number(videoObj.lastSentenceIdx) || 0);
+        const earlyStart = Array.isArray(videoObj.sentences) ? (Number(videoObj.sentences[earlyIdx]?.start) || 0) : 0;
+        mountYouTubePlayer(videoObj.videoId, earlyStart);
+      }
+
+      if (needsFetch) {
         if (__openingCuratedId === videoObj.id) return;
         __openingCuratedId = videoObj.id;
         try {
           if (videoObj.hasExternalTranscript) {
-            const trRes = await fetch(`/data/transcripts/${encodeURIComponent(videoObj.videoId)}.json`, { cache: 'default' });
-            if (trRes.ok) {
-              const sents = await trRes.json();
-              if (Array.isArray(sents) && sents.length) {
-                videoObj.sentences = sents;
-                videoObj.sentenceCount = sents.length;
-              }
+            const cachedSents = __transcriptCache.get(videoObj.videoId) || await prefetchVideoTranscript(videoObj.videoId);
+            if (Array.isArray(cachedSents) && cachedSents.length) {
+              videoObj.sentences = cachedSents;
+              videoObj.sentenceCount = cachedSents.length;
             }
           }
           if (!Array.isArray(videoObj.sentences) || !videoObj.sentences.length) {
@@ -4299,7 +4334,7 @@ ${errors.join(' | ')}`);
             if (exRes.ok && Array.isArray(exData.sentences) && exData.sentences.length) {
               videoObj.sentences = exData.sentences;
               videoObj.sentenceCount = exData.sentences.length;
-              showToast(`✅ Đã tải xong ${exData.sentences.length} câu phụ đề tiếng Trung!`, 'success');
+              __transcriptCache.set(videoObj.videoId, exData.sentences);
             } else {
               showToast(exData.error || 'Chưa tải được phụ đề cho video này, vui lòng thử lại sau ít phút!', 'error');
               return;
@@ -5655,7 +5690,9 @@ ${errors.join(' | ')}`);
         const pct = total ? Math.max(done ? Math.round((done / total) * 100) : 0, Number(v.cloudProgressPercent) || 0) : (Number(v.cloudProgressPercent) || 0);
         const hasResume = pct > 0 || (Number(v.lastSentenceIdx) || 0) > 0;
         const countLabel = total > 0
-          ? `${done}/${total} câu (${pct}%)`
+          ? (v.hasExternalTranscript
+              ? (done > 0 ? `⚡ ${done}/${total} câu (${pct}%)` : `⚡ ${total} câu • Vào ngay`)
+              : `${done}/${total} câu (${pct}%)`)
           : (v.autoExtractOnOpen ? 'CC tiếng Trung gốc' : 'Sẵn sàng học');
         return `
           <article class="coro-card video-card overflow-hidden flex flex-col group">
@@ -5693,8 +5730,11 @@ ${errors.join(' | ')}`);
       }).join('');
 
       grid.querySelectorAll('.open-vid-btn, .open-vid-thumb').forEach(el => {
+        const vid = state.videos.find(x => x.id === el.dataset.vid);
+        if (vid && vid.hasExternalTranscript && vid.videoId) {
+          el.addEventListener('pointerenter', () => prefetchVideoTranscript(vid.videoId), { once: true });
+        }
         el.addEventListener('click', () => {
-          const vid = state.videos.find(x => x.id === el.dataset.vid);
           if (vid) openVideoInStudio(vid);
         });
       });

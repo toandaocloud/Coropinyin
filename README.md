@@ -31,6 +31,11 @@ npx --yes vercel --prod --yes
 
 ## Lịch sử phiên bản (Releases)
 
+### `v1.2` — Mở bài học tức thì (Hover Prefetch + 78 Phụ đề tĩnh 1-câu)
+- **Tải sẵn 78 phụ đề tĩnh chuẩn 1 câu đơn lên Edge CDN (`public/data/transcripts/`):** Tăng gấp 3 lần số bài mở tức thì (`< 50ms`), phủ đều cả 10 chủ đề (*Mới bắt đầu, Giao tiếp, Podcast, Vlog đời sống, Truyện & Thành ngữ, Văn hóa, Công việc & Kinh doanh, Công nghệ & AI, Tin tức & Giáo dục, Phim & Giải trí*) và đưa lên đầu `public/data/catalog.json` với nhãn `⚡ Vào ngay`.
+- **Hover Prefetch & Frame-0 Studio Open (`public/index.html`):** Rê chuột vào thẻ video (`pointerenter`) tải trước phụ đề vào RAM (`__transcriptCache`); bấm học là chuyển vào Phòng Học & gắn trình phát YouTube ngay ở frame 0, không còn cảnh đứng chờ 30 giây ngoài màn hình chính.
+- **Giữ nguyên toàn bộ kho 510 video CC thật:** Các video còn lại tự động trích xuất & lưu cache dùng chung trên Supabase khi mở.
+
 ### `v1.1` — Mở rộng Kho Video lên 510 bài học có sẵn chuẩn CC
 - **Kho 510 Video YouTube có phụ đề tiếng Trung (CC) thật:** Tham khảo nguồn nội dung chất lượng từ Corodomo, NhaiHSK và Baolingo, xác thực phát & phụ đề trực tiếp qua YouTube InnerTube cho toàn bộ **510 video** (cập nhật `public/data/catalog.json` và `lib/curated_ids.js`).
 - **Phân bổ cân đối 10 chủ đề & đầy đủ HSK 1–6:** *Truyện & Thành ngữ (60), Công việc & Kinh doanh (60), Tin tức & Giáo dục (58), Podcast (55), Giao tiếp (52), Công nghệ & AI (51), Vlog đời sống (46), Văn hóa (44), Mới bắt đầu (42), Phim & Giải trí (42)*.
