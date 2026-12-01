@@ -1,0 +1,134 @@
+[
+  {
+    "id": "exam_hsk1",
+    "hsk": 1,
+    "title": "Đề Thi Thử HSK 1 Chuẩn",
+    "durationMins": 15,
+    "passScore": 60,
+    "desc": "Kiểm tra nền tảng HSK 1: Nghe hiểu cơ bản, nhận diện từ vựng & trật tự câu đơn.",
+    "questions": [
+      {"id":1,"section":"Nghe hiểu","audioText":"我每天早上喝一杯热茶。","promptHz":"Nghe đoạn âm thanh và chọn nghĩa đúng nhất:","promptPy":"","options":["Tôi thích uống cà phê","Mỗi sáng tôi uống một tách trà nóng","Tôi ăn cơm vào buổi tối","Tôi không thích uống trà"],"answer":1,"explainVi":"我每天早上喝一杯热茶 = Mỗi sáng tôi uống một tách trà nóng."},
+      {"id":2,"section":"Nghe hiểu","audioText":"请问，现在几点了？","promptHz":"Nghe câu hỏi và chọn câu trả lời phù hợp:","promptPy":"","options":["我是学生","现在九点半了","谢谢你","我去学校"],"answer":1,"explainVi":"现在几点了？ (Bây giờ mấy giờ rồi?) -> trả lời bằng giờ: 现在九点半了 (Bây giờ 9 rưỡi rồi)."},
+      {"id":3,"section":"Nghe hiểu","audioText":"对不起，我今天不能去。","promptHz":"Nghe và chọn phản hồi lịch sự nhất:","promptPy":"","options":["没关系，明天见","不客气","很高兴","很好吃"],"answer":0,"explainVi":"Khi ai đó nói 对不起 (Xin lỗi), câu đáp lịch sự là 没关系 (Không sao đâu)."},
+      {"id":4,"section":"Nghe hiểu","audioText":"张老师在学校工作。","promptHz":"Nghe và chọn địa điểm làm việc của thầy Trương:","promptPy":"","options":["Bệnh viện","Nhà hàng","Trường học","Công viên"],"answer":2,"explainVi":"学校 (xuéxiào) = Trường học."},
+      {"id":5,"section":"Đọc hiểu","audioText":"","promptHz":"“他是我最好的朋友。” — Từ '朋友' có nghĩa là gì?","promptPy":"Tā shì wǒ zuì hǎo de péngyou.","options":["Giáo viên","Bạn bè","Bác sĩ","Học sinh"],"answer":1,"explainVi":"朋友 (péngyou) nghĩa là bạn bè."},
+      {"id":6,"section":"Đọc hiểu","audioText":"","promptHz":"Chọn từ thích hợp điền vào chỗ trống: 今天天气很___，我们去公园吧！","promptPy":"Jīntiān tiānqì hěn ___, wǒmen qù gōngyuán ba!","options":["好 (hǎo)","吃 (chī)","叫 (jiào)","书 (shū)"],"answer":0,"explainVi":"天气很好 = Thời tiết rất đẹp."},
+      {"id":7,"section":"Đọc hiểu","audioText":"","promptHz":"“我想喝水。” — Người nói muốn làm gì?","promptPy":"Wǒ xiǎng hē shuǐ.","options":["Muốn ăn cơm","Muốn uống nước","Muốn đi ngủ","Muốn về nhà"],"answer":1,"explainVi":"喝水 (hē shuǐ) = uống nước."},
+      {"id":8,"section":"Đọc hiểu","audioText":"","promptHz":"Số '二十五' tương ứng với số nào?","promptPy":"èrshíwǔ","options":["15","20","25","52"],"answer":2,"explainVi":"二十五 = hai mươi lăm (25)."},
+      {"id":9,"section":"Ngữ pháp","audioText":"","promptHz":"Sắp xếp thành câu đúng: ①喜欢 ②中国菜 ③我 ④很","promptPy":"","options":["③④①②","①③④②","③①②④","④③①②"],"answer":0,"explainVi":"Trật tự chuẩn: 我 (③) + 很 (④) + 喜欢 (①) + 中国菜 (②) = Tôi rất thích món ăn Trung Quốc."},
+      {"id":10,"section":"Ngữ pháp","audioText":"","promptHz":"Chọn lượng từ đúng cho '一___茶':","promptPy":"yì ___ chá","options":["本 (běn)","杯 (bēi)","个 (gè)","张 (zhāng)"],"answer":1,"explainVi":"Đồ uống dùng lượng từ 杯 (bēi - cốc/ly/tách): 一杯茶."},
+      {"id":11,"section":"Ngữ pháp","audioText":"","promptHz":"Dịch sang tiếng Trung: 'Anh ấy là bác sĩ.'","promptPy":"","options":["他是老师。","他是医生。","他是学生。","他是朋友。"],"answer":1,"explainVi":"医生 (yīshēng) = bác sĩ."},
+      {"id":12,"section":"Ngữ pháp","audioText":"","promptHz":"Phủ định của '我有电脑' là câu nào?","promptPy":"","options":["我不有电脑","我没有电脑","我不是电脑","我在电脑"],"answer":1,"explainVi":"Động từ 有 luôn phủ định bằng 没 -> 我没有电脑."}
+    ]
+  },
+  {
+    "id": "exam_hsk2",
+    "hsk": 2,
+    "title": "Đề Thi Thử HSK 2 Chuẩn",
+    "durationMins": 18,
+    "passScore": 60,
+    "desc": "Kiểm tra HSK 2: Giao tiếp mua sắm, hỏi đường, cấu trúc 既…又… và bổ ngữ kết quả.",
+    "questions": [
+      {"id":1,"section":"Nghe hiểu","audioText":"这件衣服既好看又便宜，我非常喜欢。","promptHz":"Nghe và chọn nhận xét đúng về chiếc áo:","promptPy":"","options":["Đắt nhưng đẹp","Vừa đẹp vừa rẻ","Rất rộng","Màu không đẹp"],"answer":1,"explainVi":"既好看又便宜 = Vừa đẹp vừa rẻ."},
+      {"id":2,"section":"Nghe hiểu","audioText":"坐地铁去机场需要一个小时。","promptHz":"Nghe và cho biết đi tàu điện ngầm ra sân bay mất bao lâu?","promptPy":"","options":["20 phút","30 phút","1 tiếng","2 tiếng"],"answer":2,"explainVi":"需要一个小时 = Cần 1 tiếng đồng hồ."},
+      {"id":3,"section":"Nghe hiểu","audioText":"我已经准备好出发了，你呢？","promptHz":"Nghe và chọn ý đúng của câu nói:","promptPy":"","options":["Tôi chưa chuẩn bị xong","Tôi đã chuẩn bị xong để xuất phát rồi","Tôi bị ốm rồi","Tôi đang nghỉ ngơi"],"answer":1,"explainVi":"我已经准备好出发了 = Tôi đã chuẩn bị xong xuôi để xuất phát rồi."},
+      {"id":4,"section":"Nghe hiểu","audioText":"别担心，休息一会儿就会好的。","promptHz":"Nghe và chọn lời khuyên trong câu:","promptPy":"","options":["Đi bệnh viện ngay","Nghỉ ngơi một lát rồi sẽ ổn","Uống thêm cà phê","Chạy bộ mỗi sáng"],"answer":1,"explainVi":"休息一会儿 = Nghỉ ngơi một lát."},
+      {"id":5,"section":"Đọc hiểu","audioText":"","promptHz":"“请问，去火车站怎么走？” — Người nói đang làm gì?","promptPy":"Qǐngwèn, qù huǒchēzhàn zěnme zǒu?","options":["Mua vé","Hỏi đường ra ga tàu hỏa","Đặt phòng","Gọi món"],"answer":1,"explainVi":"怎么走？ = Đi như thế nào (hỏi đường)."},
+      {"id":6,"section":"Đọc hiểu","audioText":"","promptHz":"Chọn cặp liên từ đúng: 这家店的菜___好吃___便宜。","promptPy":"","options":["因为…所以…","既…又…","虽然…但是…","如果…就…"],"answer":1,"explainVi":"既 A 又 B = Vừa A vừa B (2 tính chất cùng tích cực)."},
+      {"id":7,"section":"Đọc hiểu","audioText":"","promptHz":"“他比我高一点儿。” có nghĩa là gì?","promptPy":"Tā bǐ wǒ gāo yìdiǎnr.","options":["Anh ấy thấp hơn tôi","Anh ấy cao hơn tôi một chút","Hai chúng tôi cao bằng nhau","Anh ấy rất béo"],"answer":1,"explainVi":"A 比 B + Tính từ + 一点儿 = A hơn B một chút."},
+      {"id":8,"section":"Đọc hiểu","audioText":"","promptHz":"Từ nào đồng nghĩa với '开心' (vui vẻ)?","promptPy":"kāixīn","options":["生病","高兴","便宜","准备"],"answer":1,"explainVi":"高兴 (gāoxìng) = vui vẻ, đồng nghĩa với 开心."},
+      {"id":9,"section":"Ngữ pháp","audioText":"","promptHz":"Sắp xếp câu: ①已经 ②他 ③北京 ④去了","promptPy":"","options":["②①④③","①②④③","②④③①","③②①④"],"answer":0,"explainVi":"他 (②) + 已经 (①) + 去了 (④) + 北京 (③) = Anh ấy đã đi Bắc Kinh rồi."},
+      {"id":10,"section":"Ngữ pháp","audioText":"","promptHz":"Chọn câu đúng ngữ pháp với '离':","promptPy":"","options":["我家离学校很近。","我家很近离学校。","离我家学校很近。","我家学校离很近。"],"answer":0,"explainVi":"Cấu trúc khoảng cách chuẩn: A 离 B + 很近 / 很远."},
+      {"id":11,"section":"Ngữ pháp","audioText":"","promptHz":"Điền trợ từ đúng: 我每天跑步半___小时。","promptPy":"","options":["个","本","张","件"],"answer":0,"explainVi":"半个小时 = nửa tiếng đồng hồ."},
+      {"id":12,"section":"Ngữ pháp","audioText":"","promptHz":"Chọn nghĩa đúng của '有点儿累':","promptPy":"","options":["Rất khỏe","Hơi mệt một chút","Không mệt chút nào","Buồn ngủ quá"],"answer":1,"explainVi":"有点儿 + Tính từ = Hơi... một chút (hơi mệt)."}
+    ]
+  },
+  {
+    "id": "exam_hsk3",
+    "hsk": 3,
+    "title": "Đề Thi Thử HSK 3 Chuẩn",
+    "durationMins": 20,
+    "passScore": 60,
+    "desc": "Kiểm tra HSK 3: Câu chữ 把, câu bị động 被, liên từ 只要…就… và từ vựng đời sống/học tập.",
+    "questions": [
+      {"id":1,"section":"Nghe hiểu","audioText":"只要每天坚持练习，你的中文一定会提高。","promptHz":"Nghe và chọn điều kiện để nâng cao tiếng Trung:","promptPy":"","options":["Chỉ cần kiên trì luyện tập mỗi ngày","Phải sống ở nước ngoài","Chỉ học ngữ pháp","Không cần nghe"],"answer":0,"explainVi":"只要每天坚持练习 = Chỉ cần kiên trì luyện tập mỗi ngày."},
+      {"id":2,"section":"Nghe hiểu","audioText":"我对中国茶文化非常感兴趣。","promptHz":"Nghe và cho biết người nói hứng thú với điều gì?","promptPy":"","options":["Ẩm thực cay","Văn hóa trà Trung Quốc","Bóng đá","Âm nhạc hiện đại"],"answer":1,"explainVi":"对中国茶文化非常感兴趣 = Rất hứng thú với văn hóa trà Trung Quốc."},
+      {"id":3,"section":"Nghe hiểu","audioText":"请把桌上的地图拿给我一下。","promptHz":"Nghe và chọn đồ vật được nhắc đến:","promptPy":"","options":["Quyển sách","Bản đồ","Điện thoại","Cốc nước"],"answer":1,"explainVi":"地图 (dìtú) = Bản đồ."},
+      {"id":4,"section":"Nghe hiểu","audioText":"这里的环境很安静，非常适合学习。","promptHz":"Nghe và chọn nhận xét về nơi này:","promptPy":"","options":["Quá ồn ào","Yên tĩnh, rất hợp để học","Rất đắt đỏ","Rất xa"],"answer":1,"explainVi":"环境很安静，非常适合学习 = Môi trường yên tĩnh, rất hợp để học."},
+      {"id":5,"section":"Đọc hiểu","audioText":"","promptHz":"Điền từ thích hợp: 我完全___你的决定。","promptPy":"Wǒ wánquán ___ nǐ de juédìng.","options":["同意 (tóngyì)","解决 (jiějué)","影响 (yǐngxiǎng)","习惯 (xíguàn)"],"answer":0,"explainVi":"完全同意 = hoàn toàn đồng ý."},
+      {"id":6,"section":"Đọc hiểu","audioText":"","promptHz":"“我已经习惯早起了。” có nghĩa là gì?","promptPy":"Wǒ yǐjīng xíguàn zǎoqǐ le.","options":["Tôi ghét dậy sớm","Tôi đã quen với việc dậy sớm rồi","Tôi luôn dậy muộn","Ngày mai tôi sẽ dậy sớm"],"answer":1,"explainVi":"习惯 (xíguàn) = quen với / thói quen."},
+      {"id":7,"section":"Đọc hiểu","audioText":"","promptHz":"Chọn từ trái nghĩa với '认真' (chăm chỉ/nghiêm túc):","promptPy":"","options":["马虎 (mǎhu - qua loa)","热情 (rèqíng)","满意 (mǎnyì)","方便 (fāngbiàn)"],"answer":0,"explainVi":"认真 (nghiêm túc) >< 马虎 (qua loa, cẩu thả)."},
+      {"id":8,"section":"Đọc hiểu","audioText":"","promptHz":"“睡眠不足会影响工作效率。” — Thiếu ngủ gây ra điều gì?","promptPy":"","options":["Tăng trí nhớ","Ảnh hưởng hiệu suất làm việc","Ngủ ngon hơn","Khỏe mạnh hơn"],"answer":1,"explainVi":"影响工作效率 = ảnh hưởng hiệu suất làm việc."},
+      {"id":9,"section":"Ngữ pháp","audioText":"","promptHz":"Chọn câu chữ '把' đúng ngữ pháp:","promptPy":"","options":["我把作业写完了。","我写完了把作业。","把作业我写完了。","我把写完了作业。"],"answer":0,"explainVi":"Cấu trúc chuẩn: Chủ ngữ + 把 + Tân ngữ + Động từ + Thành phần khác."},
+      {"id":10,"section":"Ngữ pháp","audioText":"","promptHz":"Hoàn thành câu: 城市的变化___。","promptPy":"","options":["越来越大","越来大越","大越来越","来大越越"],"answer":0,"explainVi":"越来越 + Tính từ = Càng ngày càng... (越来越大)."},
+      {"id":11,"section":"Ngữ pháp","audioText":"","promptHz":"Điền từ nối: ___努力，___会有进步。","promptPy":"","options":["只要…就…","虽然…但是…","因为…所以…","不但…而且…"],"answer":0,"explainVi":"只要…就… = Chỉ cần… thì sẽ…"},
+      {"id":12,"section":"Ngữ pháp","audioText":"","promptHz":"Chọn vị trí đúng của '被': 我的手机被弟弟拿走了。","promptPy":"","options":["Đúng ngữ pháp","Sai vì thiếu 了","Phải đổi 被 thành 把","Phải bỏ 我的"],"answer":0,"explainVi":"A 被 B + Động từ + Thành phần khác: câu bị động hoàn toàn chuẩn."}
+    ]
+  },
+  {
+    "id": "exam_hsk4",
+    "hsk": 4,
+    "title": "Đề Thi Thử HSK 4 Chuẩn",
+    "durationMins": 22,
+    "passScore": 60,
+    "desc": "Kiểm tra HSK 4: Ngôn ngữ công sở, công nghệ, liên từ 无论/即使 và từ vựng trung cấp.",
+    "questions": [
+      {"id":1,"section":"Nghe hiểu","audioText":"在工作中，倾听同事的意见往往比急着说话更重要。","promptHz":"Nghe và chọn ý chính của câu:","promptPy":"","options":["Nên nói càng nhiều càng tốt","Biết lắng nghe đồng nghiệp quan trọng hơn vội nói","Không nên họp nhóm","Chỉ làm việc độc lập"],"answer":1,"explainVi":"倾听同事的意见比急着说话更重要."},
+      {"id":2,"section":"Nghe hiểu","audioText":"老师的鼓励让我对学好中文更有信心。","promptHz":"Nghe và cho biết điều gì giúp người nói tự tin hơn?","promptPy":"","options":["Bài kiểm tra dễ","Sự khích lệ của thầy cô","Điểm số cao","Sách mới"],"answer":1,"explainVi":"老师的鼓励 = Sự động viên khích lệ của thầy cô."},
+      {"id":3,"section":"Nghe hiểu","audioText":"这款产品不仅质量可靠，而且价格非常合理。","promptHz":"Nghe và chọn nhận xét đúng về sản phẩm:","promptPy":"","options":["Chất lượng kém","Chất lượng đáng tin và giá hợp lý","Giá quá cao","Khó sử dụng"],"answer":1,"explainVi":"质量可靠，价格合理 = Chất lượng đáng tin, giá cả hợp lý."},
+      {"id":4,"section":"Nghe hiểu","audioText":"通过上下文语境更容易理解生词的意思。","promptHz":"Nghe và chọn mẹo học từ mới được khuyên:","promptPy":"","options":["Học qua ngữ cảnh","Chép mỗi từ 100 lần","Bỏ qua từ mới","Chỉ tra âm đọc"],"answer":0,"explainVi":"通过上下文语境 = Thông qua ngữ cảnh trước sau."},
+      {"id":5,"section":"Đọc hiểu","audioText":"","promptHz":"Điền từ đúng: 我们必须制定一个___的工作计划。","promptPy":"","options":["详细 (xiángxì - chi tiết)","感动 (gǎndòng)","风景 (fēngjǐng)","压力 (yālì)"],"answer":0,"explainVi":"详细的计划 = Kế hoạch chi tiết."},
+      {"id":6,"section":"Đọc hiểu","audioText":"","promptHz":"“积极的态度能改变结果。” — '积极' nghĩa là gì?","promptPy":"Jījí de tàidù néng gǎibiàn jiéguǒ.","options":["Tiêu cực","Tích cực","Thờ ơ","Nóng vội"],"answer":1,"explainVi":"积极 (jījí) = Tích cực."},
+      {"id":7,"section":"Đọc hiểu","audioText":"","promptHz":"Chọn cặp từ phù hợp: ___遇到什么困难，他___不会放弃。","promptPy":"","options":["无论…都…","既然…就…","即使…也…","因为…所以…"],"answer":0,"explainVi":"无论…都… = Bất kể… đều… (无论遇到什么困难，他都不会放弃)."},
+      {"id":8,"section":"Đọc hiểu","audioText":"","promptHz":"“词汇量需要长时间慢慢积累。” — '积累' có nghĩa là gì?","promptPy":"","options":["Quên đi","Tích lũy","Xóa bỏ","Thay đổi"],"answer":1,"explainVi":"积累 (jīlěi) = Tích lũy."},
+      {"id":9,"section":"Ngữ pháp","audioText":"","promptHz":"Sắp xếp câu: ①表达 ②清楚地 ③他 ④想法 ⑤了自己的","promptPy":"","options":["③②①⑤④","①③②⑤④","③①②④⑤","②③①⑤④"],"answer":0,"explainVi":"他 (③) + 清楚地 (②) + 表达 (①) + 了自己的 (⑤) + 想法 (④)."},
+      {"id":10,"section":"Ngữ pháp","audioText":"","promptHz":"Chọn từ nối diễn tả nguyên nhân rõ ràng: ___天气原因，航班推迟了。","promptPy":"","options":["由于 (yóuyú)","对于 (duìyú)","关于 (guānyú)","通过 (tōngguò)"],"answer":0,"explainVi":"由于… (Do bởi…) dùng để nêu nguyên nhân."},
+      {"id":11,"section":"Ngữ pháp","audioText":"","promptHz":"Phân biệt '适合' và '合适': Câu nào ĐÚNG?","promptPy":"","options":["这个方法很适合初学者。","这个方法很合适初学者。","这个时间很适合。","他适合穿红色。"],"answer":0,"explainVi":"适合 là động từ mang tân ngữ trực tiếp (适合初学者); 合适 là tính từ không mang tân ngữ trực tiếp."},
+      {"id":12,"section":"Ngữ pháp","audioText":"","promptHz":"Chọn câu đúng ngữ pháp:","promptPy":"","options":["多和母语者交流能提高口语。","交流多和母语者口语能提高。","能提高口语多和母语者交流。","母语者多和交流能提高口语。"],"answer":0,"explainVi":"Cụm động từ làm chủ ngữ: 多和母语者交流 + 能提高口语."}
+    ]
+  },
+  {
+    "id": "exam_hsk5",
+    "hsk": 5,
+    "title": "Đề Thi Thử HSK 5 Chuẩn",
+    "durationMins": 25,
+    "passScore": 60,
+    "desc": "Kiểm tra HSK 5: Từ vựng học thuật/kinh tế/công nghệ, sắc thái từ gần nghĩa và đọc hiểu phân tích.",
+    "questions": [
+      {"id":1,"section":"Nghe hiểu","audioText":"在信息爆炸的时代，保持长时间专注已成为一种稀缺能力。","promptHz":"Nghe và chọn thông điệp cốt lõi:","promptPy":"","options":["Ai cũng tập trung rất tốt","Duy trì sự tập trung dài lâu là năng lực hiếm có","Nên xem nhiều video ngắn hơn","Thông tin ngày càng ít đi"],"answer":1,"explainVi":"保持长时间专注已成为一种稀缺能力."},
+      {"id":2,"section":"Nghe hiểu","audioText":"她用充分的事实和数据说服了所有评委。","promptHz":"Nghe và cho biết cô ấy đã thuyết phục giám khảo bằng gì?","promptPy":"","options":["Lời hứa","Sự thật và dữ liệu đầy đủ","Cảm xúc cá nhân","Sự im lặng"],"answer":1,"explainVi":"充分的事实和数据 = Sự thật và dữ liệu đầy đủ."},
+      {"id":3,"section":"Nghe hiểu","audioText":"远程办公已经成为许多科技公司的新趋势。","promptHz":"Nghe và chọn xu hướng được nhắc đến:","promptPy":"","options":["Làm việc tại văn phòng 100%","Làm việc từ xa","Nghỉ việc sớm","Giảm nhân sự"],"answer":1,"explainVi":"远程办公 = Làm việc từ xa."},
+      {"id":4,"section":"Nghe hiểu","audioText":"遇到突发情况时，首先要保持冷静，再分析原因。","promptHz":"Nghe và chọn bước đầu tiên khi gặp sự cố đột xuất:","promptPy":"","options":["Hoảng loạn","Giữ bình tĩnh trước rồi mới phân tích nguyên nhân","Đổ lỗi cho người khác","Bỏ qua sự cố"],"answer":1,"explainVi":"首先要保持冷静，再分析原因."},
+      {"id":5,"section":"Đọc hiểu","audioText":"","promptHz":"Điền từ phù hợp nhất: 提前检查可以___低级错误。","promptPy":"","options":["避免 (bìmiǎn)","竞争 (jìngzhēng)","投资 (tóuzī)","珍惜 (zhēnxī)"],"answer":0,"explainVi":"避免低级错误 = Tránh những sai sót cơ bản."},
+      {"id":6,"section":"Đọc hiểu","audioText":"","promptHz":"“我们要学会平衡工作与生活。” — '平衡' nghĩa là gì?","promptPy":"","options":["Từ bỏ","Cân bằng","Tăng áp lực","Tách rời"],"answer":1,"explainVi":"平衡 (pínghéng) = Cân bằng."},
+      {"id":7,"section":"Đọc hiểu","audioText":"","promptHz":"Chọn từ thích hợp: 他在医学___做出了巨大贡献。","promptPy":"","options":["领域 (lǐngyù)","现象 (xiànxiàng)","逻辑 (luóji)","规律 (guīlǜ)"],"answer":0,"explainVi":"医学领域 = Lĩnh vực y học."},
+      {"id":8,"section":"Đọc hiểu","audioText":"","promptHz":"“把挑战变成成长的动力” có nghĩa là gì?","promptPy":"","options":["Né tránh mọi thử thách","Biến thử thách thành động lực trưởng thành","Sợ hãi khi gặp khó khăn","Chỉ làm việc dễ"],"answer":1,"explainVi":"挑战 (thử thách) -> 成长的动力 (động lực trưởng thành)."},
+      {"id":9,"section":"Ngữ pháp","audioText":"","promptHz":"Phân biệt '从而' và '因此': Câu nào dùng '从而' tự nhiên nhất?","promptPy":"","options":["通过跟读，大脑提取记忆，从而真正掌握语言。","因为下雨，从而我不去了。","他很累，从而睡着了。","从而今天很冷，我穿毛衣。"],"answer":0,"explainVi":"从而 thường đứng ở vế sau nối tiếp phương thức/hành động ở vế trước để dẫn tới kết quả tiếp theo."},
+      {"id":10,"section":"Ngữ pháp","audioText":"","promptHz":"Chọn câu không mắc lỗi ngữ pháp:","promptPy":"","options":["他的演讲非常有逻辑性。","他的演讲逻辑性非常。","非常逻辑性有他的演讲。","逻辑性他的演讲很有。"],"answer":0,"explainVi":"Chủ ngữ + 非常有 + Danh từ trừu tượng (逻辑性)."},
+      {"id":11,"section":"Ngữ pháp","audioText":"","promptHz":"Điền từ nối: ___反复复习，___能真正掌握词汇。","promptPy":"","options":["只有…才…","只要…就…","即使…也…","虽然…但是…"],"answer":0,"explainVi":"只有…才… nhấn mạnh điều kiện duy nhất/bắt buộc (Chỉ có… mới…)."},
+      {"id":12,"section":"Ngữ pháp","audioText":"","promptHz":"Nghĩa của '理性消费' là gì?","promptPy":"","options":["Chi tiêu bốc đồng","Chi tiêu hợp lý, có lý trí","Không bao giờ mua sắm","Vay nợ tiêu dùng"],"answer":1,"explainVi":"理性消费 = Tiêu dùng hợp lý."}
+    ]
+  },
+  {
+    "id": "exam_hsk6",
+    "hsk": 6,
+    "title": "Đề Thi Thử HSK 6 Cao Cấp",
+    "durationMins": 30,
+    "passScore": 60,
+    "desc": "Kiểm tra HSK 6: Thành ngữ 4 chữ, sắc thái văn viết cao cấp, sửa câu bệnh và tư duy phản biện.",
+    "questions": [
+      {"id":1,"section":"Nghe hiểu","audioText":"学习任何技能都需要循序渐进，切忌急躁。","promptHz":"Nghe và chọn lời khuyên cốt lõi:","promptPy":"","options":["Nên học cấp tốc","Cần tiến bộ từng bước tuần tự, tránh nóng vội","Không cần rèn luyện","Chỉ cần học mẹo"],"answer":1,"explainVi":"循序渐进，切忌急躁 = Tuần tự từng bước, tối kỵ nóng vội."},
+      {"id":2,"section":"Nghe hiểu","audioText":"真诚的故事最容易引起读者的共鸣。","promptHz":"Nghe và cho biết điều gì giúp tác phẩm chạm tới độc giả?","promptPy":"","options":["Kỹ xảo phức tạp","Sự chân thành tạo nên đồng cảm","Độ dài tác phẩm","Giá bìa rẻ"],"answer":1,"explainVi":"真诚的故事 -> 引起共鸣 (gây đồng cảm)."},
+      {"id":3,"section":"Nghe hiểu","audioText":"数字化转型帮助中小企业有效降低了运营成本。","promptHz":"Nghe và chọn tác động của chuyển đổi số:","promptPy":"","options":["Tăng chi phí","Giảm chi phí vận hành cho doanh nghiệp vừa và nhỏ","Giảm chất lượng","Tăng giấy tờ"],"answer":1,"explainVi":"降低了运营成本 = Giảm chi phí vận hành."},
+      {"id":4,"section":"Nghe hiểu","audioText":"充分的准备让人在面对重要面试时更加从容。","promptHz":"Nghe và chọn trạng thái tâm lý khi đã chuẩn bị kỹ:","promptPy":"","options":["Lo âu","Bình tĩnh, ung dung","Căng thẳng","Chủ quan"],"answer":1,"explainVi":"从容 (cóngróng) = Bình tĩnh, ung dung."},
+      {"id":5,"section":"Đọc hiểu","audioText":"","promptHz":"Thành ngữ nào nghĩa là 'Học một biết mười, suy rộng ra'?","promptPy":"","options":["举一反三","潜移默化","精益求精","豁然开朗"],"answer":0,"explainVi":"举一反三 (Cử nhất phản tam) = từ 1 ví dụ suy ra 3 trường hợp tương tự."},
+      {"id":6,"section":"Đọc hiểu","audioText":"","promptHz":"“听完他的解释，我顿时觉得豁然开朗。” — '豁然开朗' miêu tả điều gì?","promptPy":"","options":["Vẫn còn mơ hồ","Bỗng nhiên sáng tỏ, thông suốt hẳn ra","Cảm thấy buồn bã","Quên hết mọi thứ"],"answer":1,"explainVi":"豁然开朗 = bừng sáng, thông suốt ra hẳn."},
+      {"id":7,"section":"Đọc hiểu","audioText":"","promptHz":"Điền từ trang trọng đúng ngữ cảnh: 这座古城拥有深厚的历史文化___。","promptPy":"","options":["底蕴 (dǐyùn)","舆论 (yúlùn)","契机 (qìjī)","速度 (sùdù)"],"answer":0,"explainVi":"文化底蕴 = bề dày văn hóa."},
+      {"id":8,"section":"Đọc hiểu","audioText":"","promptHz":"“我们对产品细节始终秉持精益求精的态度。” — '精益求精' là thái độ gì?","promptPy":"","options":["Làm cho có","Không ngừng hoàn thiện, đã tốt càng muốn tốt hơn","Làm việc chậm chạp","Bỏ qua chi tiết nhỏ"],"answer":1,"explainVi":"精益求精 = tinh ích cầu tinh (không ngừng trau chuốt hoàn thiện)."},
+      {"id":9,"section":"Ngữ pháp","audioText":"","promptHz":"Tìm câu KHÔNG mắc lỗi bệnh câu (语病) HSK 6:","promptPy":"","options":["通过这次交流，我学到了很多新知识。","通过这次交流，使我学到了很多新知识。","在这次交流中，让我提高了水平。","由于这次交流，使我明白了道理。"],"answer":0,"explainVi":"Khi dùng 通过…, không được dùng thêm 使/让 ở vế sau vì sẽ làm câu mất chủ ngữ."},
+      {"id":10,"section":"Ngữ pháp","audioText":"","promptHz":"Chọn câu đúng về phối hợp từ (搭配):","promptPy":"","options":["增强团队凝聚力","提高团队凝聚力","扩大团队凝聚力","发展团队凝聚力"],"answer":0,"explainVi":"Trong tiếng Trung chuẩn: 增强 + 凝聚力 (tăng cường sức gắn kết)."},
+      {"id":11,"section":"Ngữ pháp","audioText":"","promptHz":"Nghĩa của '潜移默化' là gì?","promptPy":"","options":["Thay đổi đột ngột trong 1 ngày","Ảnh hưởng âm thầm qua thời gian (mưa dầm thấm lâu)","Từ bỏ giữa chừng","Bắt chước máy móc"],"answer":1,"explainVi":"潜移默化 = chịu ảnh hưởng âm thầm, mưa dầm thấm lâu."},
+      {"id":12,"section":"Ngữ pháp","audioText":"","promptHz":"Câu nào dùng '不可或缺' (không thể thiếu) chính xác?","promptPy":"","options":["前期的积累是成长中不可或缺的沉淀。","他不可或缺地去吃饭。","这本书非常不可或缺。","我不可或缺喜欢中文。"],"answer":0,"explainVi":"不可或缺 làm định ngữ trước danh từ (不可或缺的沉淀) rất chuẩn văn phong HSK 6."}
+    ]
+  }
+]
