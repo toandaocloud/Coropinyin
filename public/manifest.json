@@ -1,0 +1,16 @@
+{
+  "name": "CoroPinyin — Chép Pinyin & Shadowing",
+  "short_name": "CoroPinyin",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F6FAF8",
+  "theme_color": "#10B981",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

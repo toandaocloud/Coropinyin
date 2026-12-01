@@ -1,0 +1,21 @@
+{
+  "framework": null,
+  "outputDirectory": "public",
+  "functions": {
+    "api/youtube_extract.js": { "maxDuration": 60 },
+    "api/translate_batch.js": { "maxDuration": 60 },
+    "api/ai-proxy.js": { "maxDuration": 60 },
+    "api/payment-webhook.js": { "maxDuration": 30 }
+  },
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ]
+    }
+  ]
+}
