@@ -84,6 +84,9 @@ async function main() {
     computeSmartPlaybackWindow,
     normalizeChineseNumbersForPinyin,
     normalizeChineseNumbersWithMap,
+    evaluateRealtimeDictation,
+    buildShuffledWordTiles,
+    buildFillInBlankSlots,
     createSentencePlaybackController,
   } = loadPlaybackControllerClass();
 
@@ -113,6 +116,33 @@ async function main() {
     { userTailPadding: 0.35, syncOffset: 0, playbackRate: 1 }
   );
   assert.ok(winTight.stopAt <= 40.07, `Expected tight stopAt <= 40.07 to avoid bleeding, got ${winTight.stopAt}`);
+
+  // 3c. Real-time Dictation Engine, Word Tiles & Fill-in-the-Blank
+  const morningChars = [
+    { hanzi: '早', pinyinBase: 'zao', alts: ['zao'] },
+    { hanzi: '上', pinyinBase: 'shang', alts: ['shang'] },
+    { hanzi: '七', pinyinBase: 'qi', alts: ['qi', '7'] },
+    { hanzi: '点', pinyinBase: 'dian', alts: ['dian'] },
+  ];
+  const rtPart = evaluateRealtimeDictation('zao shang', morningChars);
+  assert.equal(rtPart.matchedCount, 2);
+  assert.equal(rtPart.isComplete, false);
+  const rtFullPy = evaluateRealtimeDictation('zao shang qi dian', morningChars);
+  assert.equal(rtFullPy.matchedCount, 4);
+  assert.equal(rtFullPy.isComplete, true);
+  const rtFullDigit = evaluateRealtimeDictation('zao shang 7 dian', morningChars);
+  assert.equal(rtFullDigit.matchedCount, 4);
+  assert.equal(rtFullDigit.isComplete, true);
+  const rtFullHz = evaluateRealtimeDictation('早上7点', morningChars);
+  assert.equal(rtFullHz.matchedCount, 4);
+  assert.equal(rtFullHz.isComplete, true);
+
+  const tiles = buildShuffledWordTiles(morningChars, 42);
+  assert.ok(tiles.length >= 2);
+  assert.equal(tiles.map(t => t.hz).join('').length, 4);
+
+  const blanks = buildFillInBlankSlots(morningChars, 42);
+  assert.ok(blanks.size >= 1 && blanks.size < morningChars.length);
 
   // Test A: Seek-Guard — stale getCurrentTime() = 25.0s for 300ms while seeking to 12.0s
   {
