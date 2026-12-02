@@ -31,6 +31,17 @@ npx --yes vercel --prod --yes
 
 ## Lịch sử phiên bản (Releases)
 
+### `v1.9` — Sentence Playback State Machine (`SEEK-GUARD`), Smart Chinese Transcript Merger & Chuẩn hóa 100% Kho 182 Video
+- **Lõi Player 4 trạng thái chống ngắt sớm ([public/js/playback_controller.js](public/js/playback_controller.js), [public/index.html](public/index.html)):**
+  - Thay `setInterval` cũ bằng `SentencePlaybackController` chạy trên `requestAnimationFrame` với 4 trạng thái `IDLE` → `SEEKING` → `PLAYING_SEGMENT` → `PAUSED_AT_END` và cơ chế `playToken` chống đè lệnh khi bấm chuyển câu nhanh.
+  - **Bộ khóa `SEEK-GUARD`:** Chỉ canh điểm dừng `stopAt` khi YouTube IFrame đã thực sự ở trạng thái `PLAYING (1)`, `currentTime` đã rơi vào vùng câu hợp lệ và đã phát thực tế tối thiểu `minPlayMs = max(220, (end - start) * 450 / playbackRate)` — triệt tiêu hoàn toàn lỗi đọc 1 âm tiết đã tự ngắt.
+  - Hỗ trợ lặp câu nghỉ nhịp `650ms` mượt mà, khóa chặt câu hiện tại & phụ đề Linglass trong Chép Pinyin / Shadowing, tự mở khóa cuộn theo video khi xem tự do ở tab Phụ đề, và tinh chỉnh nút **Sync sub `±0.1s`** lưu riêng theo từng `videoId`.
+- **Smart Chinese Transcript Pipeline ([lib/transcript_utils.js](lib/transcript_utils.js), [api/youtube_extract.js](api/youtube_extract.js), [transcript-backend/app.py](transcript-backend/app.py)):**
+  - Bổ sung `normalizeAndMergeChineseSegments` (Node/Python): lọc sạch chú thích âm thanh (`[音乐]`, `（笑）`, `♪`), sửa các cue bị cắt cụt `<= 0.65s` theo khoảng trống thật, khử 100% chồng lấn timestamp, gộp thông minh các mảnh vỡ ngắn (`gap <= 0.45s`) và hấp thụ mảnh mồ côi `< 2` chữ Hán.
+  - Chuẩn hóa toàn bộ **182 video mẫu** (`33.051` câu sạch: `0` câu `< 0.65s`, `0` chồng lấn timestamp, `0` mảnh `< 2` chữ Hán), gắn `version: 2` cho Supabase cache `video_transcripts`.
+- **Kiểm thử đồng bộ & kho video ([tests/verify_sync_and_library.mjs](tests/verify_sync_and_library.mjs)):**
+  - Kiểm định toàn bộ 182 video tĩnh + unit test `SEEK-GUARD` (`300ms` stale `getCurrentTime`), `playToken` race (`5` lần chuyển câu trong `200ms`) và Auto-Loop `650ms`.
+
 ### `v1.7` — Trích xuất YouTube < 10 Giây (Gemini Flash Song Song + Invidious + Cache) & Kho 182 Video Mở Tức Thì
 - **Động cơ trích xuất YouTube `< 10s` không gián đoạn ([api/youtube_extract.js](api/youtube_extract.js)):**
   - Đua song song Render / InnerTube / WatchPage / Invidious / Piped cùng **Gemini YouTube AI (`tryGeminiYouTubeExtract`)** (`gemini-2.5-flash-lite` + `gemini-2.0-flash` chạy song song sau `250ms` head-start, `thinkingBudget: 0`, cap `9.5s`), xử lý cả video không có phụ đề hoặc phụ đề bị YouTube giới hạn, sau đó tự động tải nối tiếp phần còn lại dưới nền qua `mode=extend_gemini` và lưu cache dùng chung lên Supabase `video_transcripts`.

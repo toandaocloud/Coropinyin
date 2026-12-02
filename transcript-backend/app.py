@@ -44,11 +44,24 @@ class ExtractRequest(BaseModel):
     forceAi: Optional[bool] = False
 
 
+def strip_sound_annotations(raw: str) -> str:
+    txt = str(raw or "")
+    txt = re.sub(r"\[[^\]]{1,24}\]", " ", txt)
+    txt = re.sub(r"【[^】]{1,24}】", " ", txt)
+    txt = re.sub(
+        r"[（(]\s*(?:音乐|掌声|笑|笑声|欢呼|鼓掌|叹气|咳嗽|Music|Applause|Laughter|Chuckles?|Sighs?|Background\s*music)\s*[）)]",
+        " ",
+        txt,
+        flags=re.I,
+    )
+    txt = re.sub(r"[♪♫♬♩]+", " ", txt)
+    return re.sub(r"\s+", " ", txt).strip()
+
+
 def clean_text(raw: str) -> str:
     txt = html.unescape(str(raw or ""))
     txt = re.sub(r"<[^>]+>", "", txt)
-    txt = re.sub(r"\s+", " ", txt).strip()
-    return txt
+    return strip_sound_annotations(txt)
 
 
 def extract_zh_from_cue(raw: str) -> str:
@@ -81,17 +94,36 @@ def is_mostly_chinese(sentences: list[dict]) -> bool:
     return (hanzi_chars / total_chars) >= 0.25
 
 
-def normalize_sentences(raw_list: list[dict]) -> list[dict]:
-    """Giữ độ chính xác 0.01s, loại bỏ ASR rolling-window duplicates & chống chồng lấn."""
+def _count_cjk(text: str) -> int:
+    return len(re.findall(r"[\u4e00-\u9fff]", str(text or "")))
+
+
+def _join_zh(a: str, b: str) -> str:
+    s1 = str(a or "").strip()
+    s2 = str(b or "").strip()
+    if not s1:
+        return s2
+    if not s2:
+        return s1
+    return re.sub(r"\s+", " ", f"{s1} {s2}").strip()
+
+
+def normalize_and_merge_chinese_segments(raw_list: list[dict]) -> list[dict]:
+    """Smart Chinese Transcript Merger (Corodomo/Baolingo standard)."""
     cleaned = []
     for item in raw_list or []:
-        start = round(float(item.get("start") or 0), 2)
-        end = round(float(item.get("end") or (start + 0.6)), 2)
+        start = round(max(0.0, float(item.get("start") or 0)), 2)
+        raw_end = float(item.get("end") or (start + 0.6))
+        end = round(raw_end if raw_end > start else start + 0.6, 2)
         hz = clean_text(item.get("hz") or item.get("text") or "")
-        if hz and end > start:
-            cleaned.append({"start": start, "end": end, "hz": hz, "vi": ""})
+        vi = clean_text(item.get("vi") or "")
+        if hz and _count_cjk(hz) > 0:
+            cleaned.append({"start": start, "end": end, "hz": hz, "vi": vi})
 
-    cleaned.sort(key=lambda s: s["start"])
+    if not cleaned:
+        return []
+
+    cleaned.sort(key=lambda s: (s["start"], s["end"]))
     deduped: list[dict] = []
     for s in cleaned:
         if deduped:
@@ -99,23 +131,110 @@ def normalize_sentences(raw_list: list[dict]) -> list[dict]:
             if s["start"] <= prev["start"] + 0.05:
                 if len(s["hz"]) > len(prev["hz"]):
                     prev["hz"] = s["hz"]
+                if not prev["vi"] and s["vi"]:
+                    prev["vi"] = s["vi"]
                 prev["end"] = round(max(prev["end"], s["end"]), 2)
                 continue
             if s["start"] < prev["end"] and s["hz"] == prev["hz"]:
+                prev["end"] = round(max(prev["end"], s["end"]), 2)
                 continue
             if s["start"] < prev["end"] and len(prev["hz"]) >= 2 and s["hz"].startswith(prev["hz"]):
-                deduped[-1] = s
+                deduped[-1] = {
+                    "start": prev["start"],
+                    "end": round(max(prev["end"], s["end"]), 2),
+                    "hz": s["hz"],
+                    "vi": s["vi"] or prev["vi"],
+                }
                 continue
-            if s["start"] < prev["end"] and len(s["hz"]) >= 2 and prev["hz"].startswith(s["hz"]):
+            if s["start"] < prev["end"] and len(prev["hz"]) >= 2 and prev["hz"].startswith(s["hz"]):
+                prev["end"] = round(max(prev["end"], s["end"]), 2)
                 continue
         deduped.append(s)
 
-    for i in range(len(deduped) - 1):
-        nxt = deduped[i + 1]["start"]
-        if nxt > deduped[i]["start"] and deduped[i]["end"] > nxt:
-            deduped[i]["end"] = round(max(deduped[i]["start"] + 0.4, nxt - 0.03), 2)
+    for i, cur in enumerate(deduped):
+        dur = cur["end"] - cur["start"]
+        if dur <= 0.65:
+            natural = min(6.0, max(0.85, _count_cjk(cur["hz"]) * 0.27 + 0.45))
+            if i + 1 < len(deduped):
+                room = deduped[i + 1]["start"] - cur["start"] - 0.03
+                if room > dur:
+                    cur["end"] = round(cur["start"] + min(room, natural), 2)
+            else:
+                cur["end"] = round(cur["start"] + natural, 2)
 
-    return deduped
+    clamped: list[dict] = []
+    for s in deduped:
+        if clamped and clamped[-1]["end"] > s["start"]:
+            prev = clamped[-1]
+            if s["start"] - prev["start"] < 0.4:
+                prev["hz"] = _join_zh(prev["hz"], s["hz"])
+                prev["end"] = round(max(prev["end"], s["end"]), 2)
+                prev["vi"] = ""
+                continue
+            prev["end"] = round(max(prev["start"] + 0.35, s["start"] - 0.02), 2)
+        clamped.append(s)
+
+    merged: list[dict] = []
+    for seg in clamped:
+        if not merged:
+            merged.append(seg)
+            continue
+        cur = merged[-1]
+        gap = round(seg["start"] - cur["end"], 2)
+        cur_dur = cur["end"] - cur["start"]
+        cur_cjk = _count_cjk(cur["hz"])
+        seg_cjk = _count_cjk(seg["hz"])
+        merged_hz = _join_zh(cur["hz"], seg["hz"])
+        merged_cjk = _count_cjk(merged_hz)
+        merged_dur = seg["end"] - cur["start"]
+        has_term = bool(re.search(r"[。！？.!?]\s*$", cur["hz"]))
+        should_merge = (
+            gap <= 0.45
+            and not has_term
+            and (
+                ((cur_cjk < 5 or cur_dur < 1.3) and merged_cjk <= 28 and merged_dur <= 9.5)
+                or ((cur_cjk < 10 or seg_cjk < 10) and merged_cjk <= 22 and merged_dur <= 8.0)
+            )
+        )
+        if should_merge:
+            cur["hz"] = merged_hz
+            cur["end"] = round(max(cur["end"], seg["end"]), 2)
+            cur["vi"] = ""
+        else:
+            merged.append(seg)
+
+    final_out: list[dict] = []
+    for i, s in enumerate(merged):
+        nxt = merged[i + 1] if i + 1 < len(merged) else None
+        if nxt and s["end"] > nxt["start"] - 0.02:
+            s["end"] = round(nxt["start"] - 0.02, 2)
+        dur = s["end"] - s["start"]
+        cjk = _count_cjk(s["hz"])
+        if (dur < 0.65 or cjk < 2) and final_out:
+            prev = final_out[-1]
+            if s["start"] - prev["end"] <= (2.5 if cjk < 2 else 0.85):
+                prev["hz"] = _join_zh(prev["hz"], s["hz"])
+                prev["end"] = round(max(prev["end"], s["end"]), 2)
+                prev["vi"] = ""
+                continue
+        if dur < 0.65:
+            max_end = (nxt["start"] - 0.02) if nxt else (s["start"] + 0.75)
+            if max_end >= s["start"] + 0.65:
+                s["end"] = round(min(max_end, s["start"] + 0.75), 2)
+        if _count_cjk(s["hz"]) >= 2 and (s["end"] - s["start"]) >= 0.65:
+            final_out.append(s)
+        elif final_out:
+            prev = final_out[-1]
+            prev["hz"] = _join_zh(prev["hz"], s["hz"])
+            prev["end"] = round(max(prev["end"], s["end"]), 2)
+            prev["vi"] = ""
+
+    return final_out
+
+
+def normalize_sentences(raw_list: list[dict]) -> list[dict]:
+    """Giữ độ chính xác 0.01s, gộp câu thông minh, loại bỏ ASR rolling-window duplicates & chống chồng lấn."""
+    return normalize_and_merge_chinese_segments(raw_list)
 
 
 def _snippets_to_out(snippets) -> list[dict]:

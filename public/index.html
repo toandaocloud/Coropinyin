@@ -12,6 +12,7 @@
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/Flip.min.js"></script>
+  <script src="/js/playback_controller.js"></script>
   <script>try { if (localStorage.getItem('coropinyin_theme_v1') === 'dark') document.documentElement.classList.add('dark'); } catch (e) {}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1339,11 +1340,11 @@
                     <span id="tailPadDisplay" class="font-mono text-emerald-700">0.00s</span>
                     <button id="btnTailPlus" type="button" class="px-1 hover:text-emerald-700">+</button>
                   </div>
-                  <div class="inline-flex items-center gap-1 bg-sky-50 border border-sky-200 rounded-lg px-2 py-0.5 text-[11px] font-bold text-sky-900" title="Chỉnh độ trễ phụ đề Linglass khớp với phụ đề gốc / giọng nói trong video (±0.2s, lưu riêng theo từng video)">
+                  <div class="inline-flex items-center gap-1 bg-sky-50 border border-sky-200 rounded-lg px-2 py-0.5 text-[11px] font-bold text-sky-900" title="Chỉnh độ trễ phụ đề &amp; điểm ngắt câu khớp với giọng nói (±0.1s, lưu riêng theo từng video)">
                     <span>🎯 Sync sub:</span>
-                    <button id="btnQuickSyncMinus" type="button" class="px-1.5 rounded hover:bg-sky-200/70">−0.2s</button>
+                    <button id="btnQuickSyncMinus" type="button" class="px-1.5 rounded hover:bg-sky-200/70">−0.1s</button>
                     <span id="quickSyncOffsetDisplay" class="font-mono text-sky-700">0.00s</span>
-                    <button id="btnQuickSyncPlus" type="button" class="px-1.5 rounded hover:bg-sky-200/70">+0.2s</button>
+                    <button id="btnQuickSyncPlus" type="button" class="px-1.5 rounded hover:bg-sky-200/70">+0.1s</button>
                     <button id="btnQuickSyncReset" type="button" class="px-1 text-slate-500 hover:text-slate-900" title="Đưa về 0.00s">↺</button>
                   </div>
                 </div>
@@ -1683,11 +1684,11 @@
         <span id="cinemaCounterLabel" class="font-mono text-emerald-400 shrink-0">Câu 1 / 1</span>
       </div>
       <div class="flex items-center gap-2 shrink-0">
-        <div class="hidden md:inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-bold text-sky-300" title="Chỉnh độ trễ phụ đề Linglass (±0.2s)">
+        <div class="hidden md:inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-bold text-sky-300" title="Chỉnh độ trễ phụ đề &amp; điểm ngắt câu (±0.1s)">
           <span>🎯 Sync:</span>
-          <button id="btnCinemaSyncMinus" type="button" class="px-1 hover:text-white">−0.2s</button>
+          <button id="btnCinemaSyncMinus" type="button" class="px-1 hover:text-white">−0.1s</button>
           <span id="cinemaSyncOffsetDisplay" class="font-mono text-white">0.00s</span>
-          <button id="btnCinemaSyncPlus" type="button" class="px-1 hover:text-white">+0.2s</button>
+          <button id="btnCinemaSyncPlus" type="button" class="px-1 hover:text-white">+0.1s</button>
         </div>
         <button id="btnCinemaHardsubMask" type="button" class="px-2.5 py-1 rounded-lg bg-sky-500/20 border border-sky-400/40 hover:bg-sky-500/30 text-sky-300 font-bold">🌫️ Che Sub Gốc: Tắt</button>
         <button id="btnCinemaLinglass" type="button" class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 hover:bg-amber-500/30 text-amber-300 font-bold">👁️ Phụ đề Linglass: Ẩn</button>
@@ -3154,31 +3155,36 @@ ${errors.join(' | ')}`);
       const out = [];
       for (const item of (Array.isArray(list) ? list : [])) {
         const start = Math.round((Number(item.start) || 0) * 100) / 100;
-        const end = Math.round(Math.max(start + 0.35, Number(item.end) || (start + 2)) * 100) / 100;
-        const hz = String(item.hz || '').trim();
+        const end = Math.round(Math.max(start + 0.65, Number(item.end) || (start + 2)) * 100) / 100;
+        const hz = String(item.hz || '').replace(/\[[^\]]{1,24}\]|【[^】]{1,24}】|[♪♫♬♩]+/g, ' ').replace(/\s+/g, ' ').trim();
         if (!hz) continue;
         const dur = end - start;
         const parts = splitChineseTextIntoClauses(hz, dur);
-        if (parts.length <= 1) {
+        if (parts.length <= 1 || dur < parts.length * 0.7) {
           out.push({ start, end, hz, vi: item.vi || '' });
           continue;
         }
         const weights = parts.map(p => countCjk(p) + 0.5 * countLatinWords(p) + 0.35);
         const totalWeight = weights.reduce((a, b) => a + b, 0) || parts.length;
         const gap = 0.03;
-        const usableDur = Math.max(parts.length * 0.35, dur - gap * (parts.length - 1));
+        const usableDur = Math.max(parts.length * 0.65, dur - gap * (parts.length - 1));
         let cursor = start;
         for (let i = 0; i < parts.length; i++) {
           const isLast = i === parts.length - 1;
           const segDur = isLast
-            ? Math.max(0.35, end - cursor)
-            : Math.max(0.35, Math.round((usableDur * (weights[i] / totalWeight)) * 100) / 100);
+            ? Math.max(0.65, end - cursor)
+            : Math.max(0.65, Math.round((usableDur * (weights[i] / totalWeight)) * 100) / 100);
           const segStart = Math.round(cursor * 100) / 100;
           const segEnd = isLast
-            ? Math.round(Math.max(segStart + 0.35, end) * 100) / 100
-            : Math.round(Math.min(end - (parts.length - 1 - i) * 0.35, segStart + segDur) * 100) / 100;
-          out.push({ start: segStart, end: segEnd, hz: parts[i], vi: '' });
-          cursor = Math.round((segEnd + gap) * 100) / 100;
+            ? Math.round(Math.max(segStart + 0.65, end) * 100) / 100
+            : Math.round(Math.min(end - (parts.length - 1 - i) * 0.68, segStart + segDur) * 100) / 100;
+          out.push({ start: segStart, end: Math.max(segStart + 0.65, segEnd), hz: parts[i], vi: '' });
+          cursor = Math.round((Math.max(segStart + 0.65, segEnd) + gap) * 100) / 100;
+        }
+      }
+      for (let i = 0; i < out.length - 1; i++) {
+        if (out[i].end > out[i + 1].start - 0.02) {
+          out[i].end = Math.round(Math.max(out[i].start + 0.65, out[i + 1].start - 0.02) * 100) / 100;
         }
       }
       return out;
@@ -4537,6 +4543,13 @@ ${errors.join(' | ')}`);
               }
             } catch (e) {}
           },
+          onStateChange: (ev) => {
+            try {
+              if (ev?.data === 1) {
+                playbackCtrl?.notifyNativePlay();
+              }
+            } catch (e) {}
+          },
           onError: (ev) => {
             if (errBanner) errBanner.classList.remove('hidden');
             showToast(`YouTube báo lỗi trình phát (${ev?.data || 153}). Hãy chạy bằng CHAY_APP_YOUTUBE.bat để phát qua http://127.0.0.1:8765!`, 'warn');
@@ -4600,143 +4613,126 @@ ${errors.join(' | ')}`);
       return best;
     }
 
+    let playbackCtrl = null;
+    function ensurePlaybackController() {
+      if (playbackCtrl) return playbackCtrl;
+      if (!window.SentencePlaybackController?.createSentencePlaybackController) return null;
+      playbackCtrl = window.SentencePlaybackController.createSentencePlaybackController({
+        getSentences: () => state.currentVideo?.sentences || [],
+        getSyncOffset: () => Number(state.lgPrefs?.syncOffset) || 0,
+        getTailPadding: () => {
+          const v = Number(state.tailPadSec);
+          return Number.isFinite(v) && v > 0 ? v : 0.12;
+        },
+        getPlaybackRate: () => Number(state.playbackSpeed) || 1,
+        getLoopCurrent: () => !!state.loopCurrent,
+        getAutoPauseEnd: () => !!state.autoPauseEnd,
+        isSingleLockMode: () => state.studioTab !== 'transcript' && !state.loopABActive,
+        isPlayerReady: () => {
+          if (state.isLocalMedia) return !!document.getElementById('localVideoPlayer');
+          return !!(state.ytPlayer && state.ytPlayerReady && typeof state.ytPlayer.seekTo === 'function');
+        },
+        playerSeekAndPlay: (rawStartSec) => {
+          if (state.isLocalMedia) {
+            const vid = document.getElementById('localVideoPlayer');
+            if (!vid) return;
+            vid.currentTime = Math.max(0, rawStartSec);
+            vid.playbackRate = state.playbackSpeed || 1;
+            vid.play().catch(() => {});
+            return;
+          }
+          if (state.ytPlayer && typeof state.ytPlayer.seekTo === 'function') {
+            try {
+              state.ytPlayer.setPlaybackRate(state.playbackSpeed || 1);
+              state.ytPlayer.seekTo(Math.max(0, rawStartSec), true);
+              state.ytPlayer.playVideo();
+            } catch (e) {}
+          }
+        },
+        playerPause: () => {
+          if (state.isLocalMedia) {
+            try { document.getElementById('localVideoPlayer')?.pause(); } catch (e) {}
+          } else if (state.ytPlayer && typeof state.ytPlayer.pauseVideo === 'function') {
+            try { state.ytPlayer.pauseVideo(); } catch (e) {}
+          }
+        },
+        getCurrentTime: () => getPreciseMediaState().rawTime,
+        getPlayerState: () => {
+          if (state.isLocalMedia) {
+            const vid = document.getElementById('localVideoPlayer');
+            return vid && !vid.paused ? 1 : 2;
+          }
+          if (state.ytPlayer && typeof state.ytPlayer.getPlayerState === 'function') {
+            try { return state.ytPlayer.getPlayerState(); } catch (e) {}
+          }
+          return 0;
+        },
+        onFreeWatchTime: (curTime) => {
+          if (state.activeView !== 'studio' || !state.currentVideo) return;
+          const sents = state.currentVideo.sentences || [];
+          const syncOffset = Number(state.lgPrefs?.syncOffset) || 0;
+          const syncTime = curTime - syncOffset;
+
+          // A-B Loop priority in free-watch
+          if (state.loopABActive && state.loopA !== null && state.loopB !== null) {
+            const loIdx = Math.min(state.loopA, state.loopB);
+            const hiIdx = Math.max(state.loopA, state.loopB);
+            const sA = sents[loIdx];
+            const sB = sents[hiIdx];
+            if (sA && sB && syncTime >= Number(sB.end) + (Number(state.tailPadSec) || 0.12)) {
+              playbackCtrl?.playSegment(loIdx);
+              return;
+            }
+          }
+
+          // Only auto-follow sentences in Transcript / Free-Watch mode
+          if (state.studioTab !== 'transcript') return;
+          const activeIdx = findActiveSentenceIdx(sents, syncTime);
+          if (activeIdx !== -1 && activeIdx !== state.currentSentenceIdx) {
+            state.currentSentenceIdx = activeIdx;
+            state.currentVideo.lastSentenceIdx = activeIdx;
+            renderSentenceStrip();
+            renderCurrentSentenceWorkspace();
+            if (state.cinemaMode) {
+              const cLbl = document.getElementById('cinemaCounterLabel');
+              if (cLbl) cLbl.textContent = `Câu ${activeIdx + 1} / ${sents.length}`;
+            }
+          }
+        }
+      });
+      return playbackCtrl;
+    }
+
     function startPlaybackWatcher() {
-      if (state.pollTimer) clearInterval(state.pollTimer);
-      state.pollTimer = setInterval(() => {
-        if (state.activeView !== 'studio' || !state.currentVideo) return;
-        const sents = state.currentVideo.sentences || [];
-        const sent = sents[state.currentSentenceIdx];
-        if (!sent) return;
-
-        const { curTime, rawTime, isPlaying } = getPreciseMediaState();
-        const syncOffset = Number(state.lgPrefs && state.lgPrefs.syncOffset) || 0;
-        const syncTime = curTime + syncOffset;
-        const nowMs = Date.now();
-
-        // State 1: Wait for async YouTube seekTo() to settle before any auto-pause or snap-back
-        if (state.pendingSeek) {
-          const ps = state.pendingSeek;
-          const elapsed = nowMs - ps.startedAt;
-          const targetSent = sents[ps.targetIdx] || sent;
-          const targetNext = sents[ps.targetIdx + 1];
-          const targetSentEnd = computeSentenceTargetEnd(targetSent, targetNext) - syncOffset;
-          const arrived = (elapsed >= 120 && Math.abs(rawTime - ps.targetRawSec) <= 1.5)
-            || (elapsed >= 120 && Math.abs(rawTime - (ps.initialRawTime ?? rawTime)) > 0.25 && rawTime >= ps.targetRawSec - 1.5 && rawTime <= targetSentEnd + 0.5);
-          if (!arrived && elapsed < 1400) {
-            return;
-          }
-          state.pendingSeek = null;
-        }
-
-        // State 2: Wait during async YouTube pauseVideo() deceleration after auto-pause fires
-        const inPauseHold = nowMs < (state.pauseHoldUntil || 0) && state.autoPausedIdx === state.currentSentenceIdx;
-        if (inPauseHold) {
-          return;
-        }
-
-        // State 3: A-B Loop priority
-        if (isPlaying && state.loopABActive && state.loopA !== null && state.loopB !== null) {
-          const loIdx = Math.min(state.loopA, state.loopB);
-          const hiIdx = Math.max(state.loopA, state.loopB);
-          const sA = sents[loIdx];
-          const sB = sents[hiIdx];
-          if (sA && sB && syncTime >= Number(sB.end) + (Number(state.tailPadSec) || 0)) {
-            seekAndPlay(sA.start, loIdx);
-          }
-          return;
-        }
-
-        const nextSent = sents[state.currentSentenceIdx + 1];
-        const targetEnd = computeSentenceTargetEnd(sent, nextSent);
-        const sStart = Number(sent.start) || 0;
-        const stopLead = state.isLocalMedia ? 0.02 : Math.min(0.14, 0.08 * (state.playbackSpeed || 1));
-        const stopAt = Math.max(sStart + 0.2, targetEnd - stopLead);
-
-        // State 4: Auto-Pause / Loop Current at exact sentence end
-        if (isPlaying && syncTime >= stopAt && syncTime <= targetEnd + 2.0) {
-          if (state.loopCurrent) {
-            seekAndPlay(sent.start, state.currentSentenceIdx);
-            return;
-          }
-          if (state.autoPauseEnd && state.autoPauseArmed) {
-            state.autoPauseArmed = false;
-            state.autoPausedIdx = state.currentSentenceIdx;
-            state.pauseHoldUntil = nowMs + 750;
-            pauseMedia();
-            return;
-          }
-        }
-
-        // State 5: Hold paused sentence (prevent creeping into next sentence while stopped)
-        if (!isPlaying && state.autoPausedIdx === state.currentSentenceIdx && syncTime >= sStart - 0.5 && syncTime <= targetEnd + 1.5) {
-          return;
-        }
-
-        // State 6: Hold active sentence while playing toward stopAt
-        if (isPlaying && (state.loopCurrent || (state.autoPauseEnd && state.autoPauseArmed)) && syncTime >= sStart - 0.5 && syncTime < stopAt) {
-          return;
-        }
-
-        // State 7: Continuous playback or user scrubbing -> exact time->sentence sync
-        let activeIdx = findActiveSentenceIdx(sents, syncTime);
-        if (activeIdx === state.currentSentenceIdx - 1 && syncTime >= sStart - 0.35 && syncTime <= sStart + 0.02) {
-          activeIdx = state.currentSentenceIdx;
-        }
-
-        if (activeIdx !== -1 && activeIdx !== state.currentSentenceIdx) {
-          state.currentSentenceIdx = activeIdx;
-          state.currentVideo.lastSentenceIdx = activeIdx;
-          state.autoPauseArmed = true;
-          state.autoPausedIdx = -1;
-          state.pauseHoldUntil = 0;
-          renderSentenceStrip();
-          renderCurrentSentenceWorkspace();
-          if (state.cinemaMode) {
-            const cLbl = document.getElementById('cinemaCounterLabel');
-            if (cLbl) cLbl.textContent = `Câu ${activeIdx + 1} / ${sents.length}`;
-          }
-        }
-      }, 40);
+      if (state.pollTimer) {
+        clearInterval(state.pollTimer);
+        state.pollTimer = null;
+      }
+      ensurePlaybackController();
     }
 
     function seekAndPlay(sec, targetIdx = null) {
       const idx = targetIdx !== null ? targetIdx : state.currentSentenceIdx;
-      const syncOffset = Number(state.lgPrefs && state.lgPrefs.syncOffset) || 0;
-      const rawTarget = Math.max(0, Number(sec) - syncOffset);
-
-      const initialRawTime = getPreciseMediaState().rawTime;
-      state.pendingSeek = { targetIdx: idx, targetRawSec: rawTarget, initialRawTime, startedAt: Date.now(), settled: false };
-      state.clockTrack = { lastRawTime: -1, lastPerfMs: 0 };
-      state.autoPauseArmed = true;
-      state.autoPausedIdx = -1;
-      state.pauseHoldUntil = 0;
-
-      if (state.isLocalMedia) {
-        const vid = document.getElementById('localVideoPlayer');
-        vid.currentTime = rawTarget;
-        vid.playbackRate = state.playbackSpeed;
-        vid.play().catch(() => {});
-        return;
+      const ctrl = ensurePlaybackController();
+      if (ctrl && state.currentVideo?.sentences?.[idx]) {
+        const started = ctrl.playSegment(idx);
+        if (started) return;
       }
-      if (state.ytPlayer && typeof state.ytPlayer.seekTo === 'function') {
-        try {
-          state.ytPlayer.setPlaybackRate(state.playbackSpeed);
-          state.ytPlayer.seekTo(rawTarget, true);
-          state.ytPlayer.playVideo();
-          return;
-        } catch (e) {}
-      }
-      if (state.currentVideo?.videoId) {
+      if (!state.isLocalMedia && state.currentVideo?.videoId) {
         state.queuedPlayAfterReady = { sec, targetIdx: idx };
         showToast('⏳ Đang khởi tạo trình phát YouTube, video sẽ phát ngay...', 'info');
         return;
       }
-      // Fallback only for non-video custom lessons without videoId
       const sent = state.currentVideo?.sentences?.[state.currentSentenceIdx];
       if (sent) speakChineseTts(sent.hz, state.playbackSpeed);
     }
 
     function pauseMedia() {
+      const ctrl = ensurePlaybackController();
+      if (ctrl) {
+        ctrl.pause();
+        return;
+      }
       if (state.isLocalMedia) {
         document.getElementById('localVideoPlayer').pause();
       } else if (state.ytPlayer && typeof state.ytPlayer.pauseVideo === 'function') {
@@ -4857,8 +4853,9 @@ ${errors.join(' | ')}`);
                       if (!r.ok) break;
                       const d = await r.json();
                       if (Array.isArray(d?.sentences) && d.sentences.length > videoObj.sentences.length) {
-                        videoObj.sentences = splitIntoSingleSentences(d.sentences);
+                        videoObj.sentences = d.sentences;
                         videoObj.sentenceCount = videoObj.sentences.length;
+                        videoObj._singleSentNormalized = true;
                         __transcriptCache.set(videoObj.videoId, videoObj.sentences);
                         if (state.currentVideo?.id === videoObj.id) {
                           renderSentenceStrip();
@@ -4886,7 +4883,7 @@ ${errors.join(' | ')}`);
 
       if (seq !== __openStudioSeq) return;
 
-      if (!videoObj._singleSentNormalized && Array.isArray(videoObj.sentences) && videoObj.sentences.length) {
+      if (!videoObj._singleSentNormalized && !videoObj.hasExternalTranscript && Array.isArray(videoObj.sentences) && videoObj.sentences.length) {
         const splitSents = splitIntoSingleSentences(videoObj.sentences);
         if (splitSents.length !== videoObj.sentences.length) {
           videoObj.sentences = splitSents;
@@ -7283,20 +7280,21 @@ ${errors.join(' | ')}`);
       const setCurrentSyncOffsetExact = (nextVal) => {
         const vidKey = state.currentVideo ? (state.currentVideo.videoId || state.currentVideo.id) : '';
         const clean = persistVideoSyncOffset(vidKey, nextVal);
+        playbackCtrl?.refreshWindow();
         const sText = (clean > 0 ? '+' : '') + clean.toFixed(2) + 's';
-        showToast(`🎯 Độ trễ phụ đề Linglass: ${sText}`, 'info');
+        showToast(`🎯 Độ trễ phụ đề & câu: ${sText}`, 'info');
       };
       const adjustCurrentSyncOffset = (delta) => {
         setCurrentSyncOffsetExact((Number(state.lgPrefs?.syncOffset) || 0) + delta);
       };
       document.getElementById('lgSyncOffsetSlider')?.addEventListener('input', (e) => setCurrentSyncOffsetExact(Number(e.target.value)));
-      document.getElementById('btnLgSyncMinus')?.addEventListener('click', () => adjustCurrentSyncOffset(-0.25));
-      document.getElementById('btnLgSyncPlus')?.addEventListener('click', () => adjustCurrentSyncOffset(0.25));
-      document.getElementById('btnQuickSyncMinus')?.addEventListener('click', () => adjustCurrentSyncOffset(-0.2));
-      document.getElementById('btnQuickSyncPlus')?.addEventListener('click', () => adjustCurrentSyncOffset(0.2));
+      document.getElementById('btnLgSyncMinus')?.addEventListener('click', () => adjustCurrentSyncOffset(-0.1));
+      document.getElementById('btnLgSyncPlus')?.addEventListener('click', () => adjustCurrentSyncOffset(0.1));
+      document.getElementById('btnQuickSyncMinus')?.addEventListener('click', () => adjustCurrentSyncOffset(-0.1));
+      document.getElementById('btnQuickSyncPlus')?.addEventListener('click', () => adjustCurrentSyncOffset(0.1));
       document.getElementById('btnQuickSyncReset')?.addEventListener('click', () => setCurrentSyncOffsetExact(0));
-      document.getElementById('btnCinemaSyncMinus')?.addEventListener('click', () => adjustCurrentSyncOffset(-0.2));
-      document.getElementById('btnCinemaSyncPlus')?.addEventListener('click', () => adjustCurrentSyncOffset(0.2));
+      document.getElementById('btnCinemaSyncMinus')?.addEventListener('click', () => adjustCurrentSyncOffset(-0.1));
+      document.getElementById('btnCinemaSyncPlus')?.addEventListener('click', () => adjustCurrentSyncOffset(0.1));
       const resetLgPosition = () => {
         state.lgPrefs.posX = null;
         state.lgPrefs.posY = null;

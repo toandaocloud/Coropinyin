@@ -12,6 +12,7 @@
 import {
   extractEmbeddedChineseSegments,
   isMostlyChinese,
+  normalizeAndMergeChineseSegments,
   normalizeSentences,
   parseJson3,
   parseVttOrXml,
@@ -669,8 +670,10 @@ async function getCachedHit(videoId) {
   }
   const dbHit = await getCachedTranscript(videoId);
   if (dbHit && isMostlyChinese(dbHit.sentences)) {
-    memCache.set(videoId, dbHit);
-    return dbHit;
+    const clean = dbHit.version === 2 ? dbHit.sentences : normalizeAndMergeChineseSegments(dbHit.sentences);
+    const out = isMostlyChinese(clean) ? { ...dbHit, sentences: clean, version: 2 } : dbHit;
+    memCache.set(videoId, out);
+    return out;
   }
   return null;
 }
@@ -727,7 +730,7 @@ export default async function handler(req, res) {
     // Fast Mode B: `commit_client` -> validate & persist browser-extracted transcript to shared cache
     if (mode === 'commit_client') {
       const rawSents = Array.isArray(body.sentences) ? body.sentences.slice(0, 800) : [];
-      const cleanSentences = normalizeSentences(rawSents);
+      const cleanSentences = normalizeAndMergeChineseSegments(rawSents);
       if (!isMostlyChinese(cleanSentences)) {
         return res.status(422).json({
           error: 'Phụ đề không đạt chuẩn tiếng Trung (>= 25% Hán tự).',
@@ -767,7 +770,7 @@ export default async function handler(req, res) {
           nextStartSec: s1,
         });
       }
-      const merged = normalizeSentences([...prevSents, ...slice.sentences]);
+      const merged = normalizeAndMergeChineseSegments([...prevSents, ...slice.sentences]);
       const updatedPayload = {
         videoId,
         title: existing?.title || slice.title || '',
@@ -848,6 +851,10 @@ export default async function handler(req, res) {
     }
 
     if (winner && isMostlyChinese(winner.sentences)) {
+      const mergedWinnerSents = normalizeAndMergeChineseSegments(winner.sentences);
+      if (isMostlyChinese(mergedWinnerSents)) {
+        winner = { ...winner, sentences: mergedWinnerSents, version: 2 };
+      }
       memCache.set(videoId, winner);
       await saveCachedTranscript({
         videoId,
