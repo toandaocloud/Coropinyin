@@ -1,4 +1,4 @@
-/* CoroPinyin v1.9 — 4-State Sentence Playback Controller (SEEK-GUARD + playToken + Auto-Loop) */
+/* CoroPinyin v2.0 — 4-State Sentence Playback Controller + Smart Adaptive Tail + Chinese Number Normalizer */
 (function (root) {
   'use strict';
 
@@ -9,10 +9,129 @@
     PAUSED_AT_END: 'PAUSED_AT_END',
   };
 
+  const DIGITS = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+  const MEASURE_RE = /^(?:点|个|次|年|天|块|本|杯|只|件|张|碗|瓶|位|名|岁|小时|分钟|周|月|斤|公里|米|元|毛|分|号|楼|层|排|套|双|对|辆|台|家|间|门|节|课|篇|首|句|段|道|题|遍|回|趟|下)/;
+
+  function intToChinese(nStr, isLiangContext) {
+    const n = parseInt(nStr, 10);
+    if (!Number.isFinite(n) || n < 0) return nStr;
+    if (n === 0) return '零';
+    if (n === 2 && isLiangContext) return '两';
+    if (n < 10) return DIGITS[n];
+    if (n < 20) return '十' + (n % 10 ? DIGITS[n % 10] : '');
+    if (n < 100) {
+      const tens = Math.floor(n / 10);
+      const ones = n % 10;
+      return DIGITS[tens] + '十' + (ones ? DIGITS[ones] : '');
+    }
+    if (n < 1000) {
+      const h = Math.floor(n / 100);
+      const rem = n % 100;
+      if (rem === 0) return DIGITS[h] + '百';
+      if (rem < 10) return DIGITS[h] + '百零' + DIGITS[rem];
+      const tens = Math.floor(rem / 10);
+      const ones = rem % 10;
+      return DIGITS[h] + '百' + DIGITS[tens] + '十' + (ones ? DIGITS[ones] : '');
+    }
+    if (n < 10000) {
+      const th = Math.floor(n / 1000);
+      const rem = n % 1000;
+      const head = (th === 2 && isLiangContext ? '两' : DIGITS[th]) + '千';
+      if (rem === 0) return head;
+      if (rem < 100) return head + '零' + intToChinese(String(rem), false);
+      return head + intToChinese(String(rem), false);
+    }
+    return Array.from(String(n)).map(d => DIGITS[Number(d)] || d).join('');
+  }
+
+  function normalizeChineseNumbersWithMap(rawText) {
+    const src = String(rawText || '');
+    const hasCjk = /[\u4e00-\u9fff]/.test(src);
+    if ((!hasCjk && !/%/.test(src)) || !/\d/.test(src)) {
+      return { text: src, digitAltsByToken: [] };
+    }
+
+    const digitAltsByToken = [];
+    // Process percentages, years, decimals, and integers in Chinese context
+    const converted = src.replace(/(\d+(?:\.\d+)?)(%?)/g, (match, numStr, pct, offset) => {
+      const after = src.slice(offset + match.length);
+      const before = src.slice(Math.max(0, offset - 1), offset);
+      const nearCjk = /[\u4e00-\u9fff]/.test(before) || /[\u4e00-\u9fff]/.test(after);
+      if (!nearCjk && !pct) return match;
+
+      let hanziNum = '';
+      if (pct === '%') {
+        const inner = numStr.includes('.')
+          ? numStr.split('.').map((p, i) => (i === 0 ? intToChinese(p, false) : Array.from(p).map(d => DIGITS[Number(d)]).join(''))).join('点')
+          : intToChinese(numStr, false);
+        hanziNum = '百分之' + inner;
+      } else if (/^\d{4}$/.test(numStr) && /^年/.test(after)) {
+        hanziNum = Array.from(numStr).map(d => DIGITS[Number(d)] || d).join('');
+      } else if (numStr.includes('.')) {
+        const [intPart, decPart] = numStr.split('.');
+        hanziNum = intToChinese(intPart, false) + '点' + Array.from(decPart).map(d => DIGITS[Number(d)] || d).join('');
+      } else {
+        const isLiang = MEASURE_RE.test(after);
+        hanziNum = intToChinese(numStr, isLiang);
+      }
+
+      if (/^\d$/.test(numStr) && hanziNum.length === 1) {
+        digitAltsByToken.push({ hanzi: hanziNum, alt: numStr });
+      }
+      return hanziNum;
+    });
+
+    return { text: converted, digitAltsByToken };
+  }
+
+  function normalizeChineseNumbersForPinyin(rawText) {
+    return normalizeChineseNumbersWithMap(rawText).text;
+  }
+
+  function computeSmartPlaybackWindow(seg, nextSeg, prevSeg, opts) {
+    if (!seg) return null;
+    const o = opts || {};
+    const syncOffset = Number(o.syncOffset) || 0;
+    const rawUserTail = Number(o.userTailPadding);
+    const userTailPadding = Number.isFinite(rawUserTail) ? rawUserTail : 0.35;
+    const rate = Math.max(0.25, Number(o.playbackRate) || 1);
+
+    const segStart = Number(seg.start) || 0;
+    const segEnd = Math.max(segStart + 0.35, Number(seg.end) || (segStart + 2));
+
+    let startAt = Math.max(0, segStart + syncOffset - 0.06);
+    if (prevSeg) {
+      const prevEnd = (Number(prevSeg.end) || 0) + syncOffset;
+      startAt = Math.max(startAt, prevEnd);
+    }
+
+    const nextStart = nextSeg ? (Number(nextSeg.start) || 0) + syncOffset : null;
+    const gapToNext = nextSeg ? ((Number(nextSeg.start) || 0) - segEnd) : 1.5;
+
+    let stopAt;
+    if (gapToNext > 0.20) {
+      const adaptiveTail = Math.min(0.75, Math.max(0.35, gapToNext * 0.55));
+      const effectiveTail = Math.max(adaptiveTail, userTailPadding);
+      stopAt = segEnd + syncOffset + effectiveTail;
+      if (nextStart !== null && nextStart > startAt + 0.25) {
+        stopAt = Math.min(stopAt, nextStart - 0.03);
+      }
+    } else {
+      const tightEnd = segEnd + syncOffset + Math.min(0.22, Math.max(0.05, userTailPadding * 0.6));
+      stopAt = nextStart !== null && nextStart > startAt + 0.25
+        ? Math.min(tightEnd, nextStart - 0.03)
+        : tightEnd;
+    }
+
+    stopAt = Math.max(startAt + 0.25, stopAt);
+    const minPlayMs = Math.max(250, ((segEnd - segStart) * 450) / rate);
+    return { startAt, stopAt, minPlayMs };
+  }
+
   function createSentencePlaybackController(opts) {
     const getSentences = opts.getSentences || (() => []);
     const getSyncOffset = opts.getSyncOffset || (() => 0);
-    const getTailPadding = opts.getTailPadding || (() => 0.12);
+    const getTailPadding = opts.getTailPadding || (() => 0.35);
     const getPlaybackRate = opts.getPlaybackRate || (() => 1);
     const getLoopCurrent = opts.getLoopCurrent || (() => false);
     const getAutoPauseEnd = opts.getAutoPauseEnd || (() => true);
@@ -21,7 +140,7 @@
     const playerSeekAndPlay = opts.playerSeekAndPlay || (() => {});
     const playerPause = opts.playerPause || (() => {});
     const getCurrentTime = opts.getCurrentTime || (() => 0);
-    const getPlayerState = opts.getPlayerState || (() => 0); // 1 === YT.PlayerState.PLAYING
+    const getPlayerState = opts.getPlayerState || (() => 0);
     const onFreeWatchTime = opts.onFreeWatchTime || (() => {});
     const onStateChange = opts.onStateChange || (() => {});
     const nowFn = opts.nowFn || (() => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now()));
@@ -35,12 +154,14 @@
     let activeIdx = -1;
     let startAt = 0;
     let stopAt = 0;
-    let minPlayMs = 220;
+    let minPlayMs = 250;
     let seekIssuedAt = 0;
     let playingConfirmedAt = 0;
     let rafId = null;
     let loopTimerId = null;
     let freeWatch = false;
+    let lastRawTime = -1;
+    let lastPollMs = 0;
 
     function cancelPendingTimers() {
       if (rafId !== null) {
@@ -60,34 +181,24 @@
       }
     }
 
+    function getInterpolatedTime(rawTime, pState, now) {
+      const rate = Math.max(0.25, Number(getPlaybackRate()) || 1);
+      if (pState !== 1 || lastRawTime < 0 || Math.abs(rawTime - lastRawTime) > 0.001) {
+        lastRawTime = rawTime;
+        lastPollMs = now;
+      }
+      if (pState !== 1) return rawTime;
+      const dt = Math.min(0.35, Math.max(0, (now - lastPollMs) / 1000) * rate);
+      return lastRawTime + dt;
+    }
+
     function computeWindow(idx) {
       const sents = getSentences();
-      const seg = sents[idx];
-      if (!seg) return null;
-      const syncOffset = Number(getSyncOffset()) || 0;
-      const tailPad = Number(getTailPadding());
-      const effectiveTail = Number.isFinite(tailPad) ? Math.max(0.02, tailPad) : 0.12;
-      const segStart = Number(seg.start) || 0;
-      const segEnd = Math.max(segStart + 0.35, Number(seg.end) || (segStart + 2));
-
-      let sAt = Math.max(0, segStart + syncOffset - 0.06);
-      if (idx > 0 && sents[idx - 1]) {
-        const prevEnd = (Number(sents[idx - 1].end) || 0) + syncOffset;
-        sAt = Math.max(sAt, prevEnd);
-      }
-
-      let eAt = segEnd + syncOffset + effectiveTail;
-      if (sents[idx + 1]) {
-        const nextStart = (Number(sents[idx + 1].start) || 0) + syncOffset;
-        if (nextStart > sAt + 0.25) {
-          eAt = Math.min(eAt, nextStart - 0.03);
-        }
-      }
-      eAt = Math.max(sAt + 0.25, eAt);
-
-      const rate = Math.max(0.25, Number(getPlaybackRate()) || 1);
-      const minMs = Math.max(220, ((segEnd - segStart) * 450) / rate);
-      return { startAt: sAt, stopAt: eAt, minPlayMs: minMs };
+      return computeSmartPlaybackWindow(sents[idx], sents[idx + 1], idx > 0 ? sents[idx - 1] : null, {
+        syncOffset: Number(getSyncOffset()) || 0,
+        userTailPadding: Number(getTailPadding()),
+        playbackRate: Number(getPlaybackRate()) || 1,
+      });
     }
 
     function scheduleTick(token) {
@@ -99,9 +210,14 @@
       if (token !== playToken) return;
       rafId = null;
 
+      const pState = getPlayerState();
+      const rawTime = Number(getCurrentTime()) || 0;
+      const now = nowFn();
+      const estTime = getInterpolatedTime(rawTime, pState, now);
+
       if (freeWatch || !isSingleLockMode() || !getAutoPauseEnd()) {
-        if (getPlayerState() === 1) {
-          onFreeWatchTime(getCurrentTime());
+        if (pState === 1) {
+          onFreeWatchTime(estTime);
           scheduleTick(token);
         }
         return;
@@ -111,24 +227,21 @@
         return;
       }
 
-      const pState = getPlayerState();
-      const curTime = Number(getCurrentTime()) || 0;
-      const now = nowFn();
-
       if (state === STATES.SEEKING) {
         const elapsedSeek = now - seekIssuedAt;
-        const inValidWindow = curTime >= startAt - 1.0 && curTime < stopAt - 0.12;
+        const inValidWindow = rawTime >= startAt - 1.0 && rawTime < stopAt - 0.12;
         if (pState === 1 && (inValidWindow || elapsedSeek >= 1200)) {
           playingConfirmedAt = now;
+          lastRawTime = rawTime;
+          lastPollMs = now;
           setState(STATES.PLAYING_SEGMENT);
         }
         if (token === playToken) scheduleTick(token);
         return;
       }
 
-      // state === STATES.PLAYING_SEGMENT
       const playedMs = now - playingConfirmedAt;
-      if (pState === 1 && playedMs >= minPlayMs && curTime >= stopAt) {
+      if (pState === 1 && playedMs >= minPlayMs && estTime >= stopAt) {
         playerPause();
         setState(STATES.PAUSED_AT_END);
         if (getLoopCurrent() && token === playToken) {
@@ -157,6 +270,8 @@
       minPlayMs = win.minPlayMs;
       seekIssuedAt = nowFn();
       playingConfirmedAt = 0;
+      lastRawTime = -1;
+      lastPollMs = 0;
 
       if (!isPlayerReady()) {
         setState(STATES.IDLE);
@@ -183,13 +298,13 @@
     }
 
     function notifyNativePlay() {
-      // Called when user manually clicks Play on the YouTube iframe directly
       if (state === STATES.SEEKING || state === STATES.PLAYING_SEGMENT) return;
       if (!isSingleLockMode() || state === STATES.IDLE || state === STATES.PAUSED_AT_END) {
         playToken += 1;
         const token = playToken;
         cancelPendingTimers();
         freeWatch = true;
+        lastRawTime = -1;
         setState(STATES.IDLE);
         scheduleTick(token);
       }
@@ -216,13 +331,15 @@
       getActiveIdx: () => activeIdx,
       isFreeWatch: () => freeWatch,
       getWindow: () => ({ startAt, stopAt, minPlayMs }),
-      // Exposed for deterministic unit testing
       _stepForTest: () => tick(playToken),
     };
   }
 
   root.SentencePlaybackController = {
     STATES,
+    computeSmartPlaybackWindow,
+    normalizeChineseNumbersForPinyin,
+    normalizeChineseNumbersWithMap,
     createSentencePlaybackController,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

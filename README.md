@@ -31,6 +31,17 @@ npx --yes vercel --prod --yes
 
 ## Lịch sử phiên bản (Releases)
 
+### `v2.0` — Smart Adaptive Tail-Padding, Chuẩn hóa Chữ Số Pinyin, Cinema Fullscreen Không Reload & Đồng bộ Kho 182 Video
+- **Smart Adaptive Tail-Padding & Nội suy thời gian YouTube (`<30ms`) ([public/js/playback_controller.js](public/js/playback_controller.js)):**
+  - Đặt mặc định **Nhịp dừng `+0.35s`**, tự động ăn đệm vào khoảng lặng trước câu sau (`adaptiveTail = min(0.75, max(0.35, gapToNext * 0.55))` khi `gapToNext > 0.20s`, hoặc kẹp chặt `<= nextStart - 0.03` khi 2 câu sát nhau) — trị dứt điểm lỗi mất 1–2 chữ cuối câu (như Câu 8 `我简单整理一下被子和枕头`).
+  - Tích hợp nội suy thời gian mượt trên `requestAnimationFrame` khắc phục bước nhảy `250ms` của `YT.Player.getCurrentTime()`, giữ nguyên `SEEK-GUARD` & `playToken`.
+- **Chuẩn hóa Chữ Số Tiếng Trung sang Pinyin & Chép Chính Tả ([public/js/playback_controller.js](public/js/playback_controller.js), [public/index.html](public/index.html)):**
+  - Bổ sung `normalizeChineseNumbersForPinyin()` & `normalizeChineseNumbersWithMap()` quy đổi `0–9999`, năm 4 số (`2026年` → `二零二六年`), phần trăm (`50%` → `百分之五十`), số thập phân và `2` → `两` theo lượng từ; câu `早上7点` sinh đủ 4 âm tiết `zǎo shàng qī diǎn`, đủ 4 ô nhập và chấm đúng cả `zao shang qi dian` lẫn `zao shang 7 dian`.
+- **Nâng cấp Phòng Học & Trang Chủ ([public/index.html](public/index.html), [public/data/catalog.json](public/data/catalog.json)):**
+  - **Che Sub Gốc (`#hardsubMask`):** Bám sát mép đáy khung video (`bottom: 0; left: 0; right: 0; height: 22%`, `blur(14px)`).
+  - **Full Màn + Chép Chính Tả không reload YouTube:** Chuyển sang CSS Fixed Fullscreen (`cinema-stage-fixed` + `syncCinemaStageRect()`) giữ nguyên `iframe` đang phát ở mọi kích thước màn hình.
+  - Đổi ô nhập Pinyin sang auto-grow `<textarea>`, thay mũi tên SVG sắc nét, thêm fallback ảnh bìa `naturalWidth <= 120`, bỏ cắt chữ thanh danh mục, và đồng bộ lại `duration` + `sentenceCount` thật cho toàn bộ 182 video trong `catalog.json` (VD: *Morning Routine* `08:57` • `92 câu`).
+
 ### `v1.9` — Sentence Playback State Machine (`SEEK-GUARD`), Smart Chinese Transcript Merger & Chuẩn hóa 100% Kho 182 Video
 - **Lõi Player 4 trạng thái chống ngắt sớm ([public/js/playback_controller.js](public/js/playback_controller.js), [public/index.html](public/index.html)):**
   - Thay `setInterval` cũ bằng `SentencePlaybackController` chạy trên `requestAnimationFrame` với 4 trạng thái `IDLE` → `SEEKING` → `PLAYING_SEGMENT` → `PAUSED_AT_END` và cơ chế `playToken` chống đè lệnh khi bấm chuyển câu nhanh.

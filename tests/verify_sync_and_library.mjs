@@ -79,7 +79,40 @@ async function main() {
 
   // 3. Sentence Playback State Machine Unit Tests (Seek-Guard, playToken, Auto-Loop)
   console.log('\n=== 3. Sentence Playback Controller State Machine Tests ===');
-  const { STATES, createSentencePlaybackController } = loadPlaybackControllerClass();
+  const {
+    STATES,
+    computeSmartPlaybackWindow,
+    normalizeChineseNumbersForPinyin,
+    normalizeChineseNumbersWithMap,
+    createSentencePlaybackController,
+  } = loadPlaybackControllerClass();
+
+  // 3a. Chinese Number Normalization for Pinyin
+  assert.equal(normalizeChineseNumbersForPinyin('早上7点'), '早上七点');
+  assert.equal(normalizeChineseNumbersForPinyin('10点30分'), '十点三十分');
+  assert.equal(normalizeChineseNumbersForPinyin('2026年'), '二零二六年');
+  assert.equal(normalizeChineseNumbersForPinyin('2个人'), '两个人');
+  assert.equal(normalizeChineseNumbersForPinyin('50%'), '百分之五十');
+  const numMapRes = normalizeChineseNumbersWithMap('早上7点');
+  assert.equal(numMapRes.text, '早上七点');
+  assert.equal(JSON.stringify(numMapRes.digitAltsByToken), JSON.stringify([{ hanzi: '七', alt: '7' }]));
+
+  // 3b. Smart Adaptive Tail-Padding
+  const winGap = computeSmartPlaybackWindow(
+    { start: 36.0, end: 40.0 },
+    { start: 42.0, end: 44.0 },
+    { start: 30.0, end: 34.0 },
+    { userTailPadding: 0.35, syncOffset: 0, playbackRate: 1 }
+  );
+  assert.ok(winGap.stopAt >= 40.5 && winGap.stopAt < 41.8, `Expected stopAt in [40.5, 41.8), got ${winGap.stopAt}`);
+
+  const winTight = computeSmartPlaybackWindow(
+    { start: 36.0, end: 40.0 },
+    { start: 40.1, end: 42.0 },
+    null,
+    { userTailPadding: 0.35, syncOffset: 0, playbackRate: 1 }
+  );
+  assert.ok(winTight.stopAt <= 40.07, `Expected tight stopAt <= 40.07 to avoid bleeding, got ${winTight.stopAt}`);
 
   // Test A: Seek-Guard — stale getCurrentTime() = 25.0s for 300ms while seeking to 12.0s
   {
@@ -143,9 +176,9 @@ async function main() {
     ctrl._stepForTest();
     assert.equal(pauseCalls, 0);
 
-    // Advance past minPlayMs and reach stopAt (15.12s)
+    // Advance past minPlayMs and reach adaptive stopAt (15.55s)
     fakeNow += 1200;
-    fakeTime = 15.15;
+    fakeTime = 15.60;
     ctrl._stepForTest();
     assert.equal(pauseCalls, 1, 'Must pause once at stopAt after minPlayMs');
     assert.equal(ctrl.getState(), STATES.PAUSED_AT_END);
@@ -238,8 +271,8 @@ async function main() {
     fakeNow += 50;
     ctrl._stepForTest(); // SEEKING -> PLAYING_SEGMENT
     fakeNow += 1200;
-    fakeTime = 2.2;
-    ctrl._stepForTest(); // hits stopAt -> PAUSED_AT_END + schedules 650ms loop
+    fakeTime = 2.60;
+    ctrl._stepForTest(); // hits adaptive stopAt (2.55s) -> PAUSED_AT_END + schedules 650ms loop
     assert.equal(ctrl.getState(), STATES.PAUSED_AT_END);
     assert.equal(loopTimers.length, 1);
     assert.equal(loopTimers[0].ms, 650);

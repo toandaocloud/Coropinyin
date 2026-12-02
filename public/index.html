@@ -424,15 +424,24 @@
       align-items: stretch;
       justify-content: center;
       padding: 6px 12px 6px;
+      pointer-events: none;
     }
-    #cinemaVideoHost #videoStageBox {
-      position: relative !important;
-      width: 100% !important;
-      height: 100% !important;
+    #videoStageBox.cinema-stage-fixed {
+      position: fixed !important;
+      top: 46px;
+      left: 12px !important;
+      right: 12px !important;
+      bottom: 132px;
+      width: auto !important;
+      height: auto !important;
       padding-top: 0 !important;
+      z-index: 65 !important;
       border-radius: 14px;
       overflow: hidden;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      background: #000;
+    }
+    #videoStageBox.cinema-stage-fixed .lg-hz { font-size: 26px; }
     }
 
     /* Linglass-style Apple Vision Frosted Subtitle Overlay */
@@ -525,17 +534,18 @@
     /* Apple-Style Ultra-Clean Transparent Frosted Glass Hardsub Blur */
     #hardsubMask {
       position: absolute;
-      left: 17%;
-      bottom: 46px;
-      width: 66%;
-      height: 112px;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      height: 22%;
       z-index: 20;
-      border-radius: 18px;
+      border-radius: 0;
       border: 1px solid transparent;
-      background: rgba(255, 255, 255, 0.04);
-      backdrop-filter: blur(24px) saturate(130%);
-      -webkit-backdrop-filter: blur(24px) saturate(130%);
-      box-shadow: inset 0 0 24px rgba(255, 255, 255, 0.06);
+      background: rgba(15, 23, 42, 0.18);
+      backdrop-filter: blur(14px) saturate(125%);
+      -webkit-backdrop-filter: blur(14px) saturate(125%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -1034,7 +1044,7 @@
 
         <!-- Category Filter Pills (Corodomo-style Multi-Topic) -->
         <div class="hero-stagger space-y-2.5">
-          <div id="categoryPillsBar" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+          <div id="categoryPillsBar" class="flex items-center gap-2 overflow-x-auto md:flex-wrap no-scrollbar pb-0.5 pr-8">
             <button type="button" class="pill-tab active" data-cat="all">Toàn bộ</button>
             <button type="button" class="pill-tab" data-cat="Mới bắt đầu">🌱 Mới bắt đầu</button>
             <button type="button" class="pill-tab" data-cat="Giao tiếp">💬 Giao tiếp</button>
@@ -1134,7 +1144,7 @@
             <!-- 4 Studio Mode Tabs with Sliding Indicator -->
             <div id="studioTabTrack" class="seg-track flex-wrap">
               <div id="studioTabIndicator" class="seg-indicator" aria-hidden="true"></div>
-              <button type="button" class="studio-mode-tab seg-btn px-3 py-1.5 rounded-lg text-xs font-bold text-emerald-700 inline-flex items-center gap-1.5" data-studio-tab="dictation">
+              <button type="button" class="studio-mode-tab seg-btn px-4 py-1.5 rounded-lg text-xs font-bold text-emerald-700 inline-flex items-center gap-1.5" data-studio-tab="dictation">
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></svg>
                 <span>Chép Pinyin</span>
               </button>
@@ -1337,7 +1347,7 @@
                   <div class="inline-flex items-center gap-1 bg-slate-100 rounded-lg px-2 py-0.5 text-[11px] font-bold text-slate-700" title="Chỉnh nhịp dừng cuối câu (+ thêm giây để nghe rõ âm cuối, - để cắt sớm hơn)">
                     <span>⏱️ Nhịp dừng:</span>
                     <button id="btnTailMinus" type="button" class="px-1 hover:text-emerald-700">−</button>
-                    <span id="tailPadDisplay" class="font-mono text-emerald-700">0.00s</span>
+                    <span id="tailPadDisplay" class="font-mono text-emerald-700">+0.35s</span>
                     <button id="btnTailPlus" type="button" class="px-1 hover:text-emerald-700">+</button>
                   </div>
                   <div class="inline-flex items-center gap-1 bg-sky-50 border border-sky-200 rounded-lg px-2 py-0.5 text-[11px] font-bold text-sky-900" title="Chỉnh độ trễ phụ đề &amp; điểm ngắt câu khớp với giọng nói (±0.1s, lưu riêng theo từng video)">
@@ -1406,11 +1416,17 @@
 
               <!-- Pinyin Input Form -->
               <div class="space-y-2.5">
-                <input id="pinyinInput" type="text" autocomplete="off" spellcheck="false" placeholder="Gõ Pinyin không dấu (VD: da jia hao hoặc dajiahao) — Enter để chấm..." class="w-full px-4 py-3.5 rounded-xl border border-slate-300 font-mono text-base font-semibold focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition" />
+                <textarea id="pinyinInput" rows="1" autocomplete="off" spellcheck="false" placeholder="Gõ Pinyin không dấu (VD: da jia hao hoặc dajiahao) — Enter để chấm..." class="w-full px-4 py-3 rounded-xl border border-slate-300 font-mono text-base font-semibold leading-snug resize-none overflow-hidden focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition" style="min-height:48px;max-height:112px;"></textarea>
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <div class="flex items-center gap-2">
-                    <button id="btnPrevSentence" type="button" class="coro-btn coro-btn-outline px-3 py-2 text-xs">← Câu trước</button>
-                    <button id="btnNextSentence" type="button" class="coro-btn coro-btn-outline px-3 py-2 text-xs">Câu tiếp →</button>
+                    <button id="btnPrevSentence" type="button" class="coro-btn coro-btn-outline px-3 py-2 text-xs">
+                      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                      <span>Câu trước</span>
+                    </button>
+                    <button id="btnNextSentence" type="button" class="coro-btn coro-btn-outline px-3 py-2 text-xs">
+                      <span>Câu tiếp</span>
+                      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                    </button>
                   </div>
                   <div class="flex items-center gap-2">
                     <button id="btnRevealAnswer" type="button" class="coro-btn coro-btn-outline px-3.5 py-2 text-xs">👀 Xem đáp án</button>
@@ -2269,7 +2285,11 @@
     }
 
     function analyzeChineseSentence(hzText) {
-      const hanziChars = Array.from(hzText || '').filter(isChineseChar);
+      const normRes = (window.SentencePlaybackController && typeof window.SentencePlaybackController.normalizeChineseNumbersWithMap === 'function')
+        ? window.SentencePlaybackController.normalizeChineseNumbersWithMap(hzText)
+        : { text: hzText, digitAltsByToken: [] };
+      const normalizedText = normRes.text || hzText || '';
+      const hanziChars = Array.from(normalizedText).filter(isChineseChar);
       let tonedArr = [];
       let baseArr = [];
       if (window.pinyinPro && typeof window.pinyinPro.pinyin === 'function' && hanziChars.length) {
@@ -2279,11 +2299,17 @@
           baseArr = window.pinyinPro.pinyin(joined, { type: 'array', toneType: 'none' });
         } catch (e) {}
       }
+      const digitAltMap = {};
+      (normRes.digitAltsByToken || []).forEach(d => {
+        if (!digitAltMap[d.hanzi]) digitAltMap[d.hanzi] = [];
+        digitAltMap[d.hanzi].push(d.alt);
+      });
       const items = hanziChars.map((ch, idx) => {
         const pTone = tonedArr[idx] || ch;
         const pBase = stripTones(baseArr[idx] || pTone);
         const toneNum = parseToneNumber(pTone);
         const alts = new Set([pBase]);
+        if (digitAltMap[ch]) digitAltMap[ch].forEach(a => alts.add(a));
         if (pBase.includes('v')) alts.add(pBase.replace(/v/g, 'u'));
         if (pTone.includes('ü') || pTone.includes('ǖ') || pTone.includes('ǘ') || pTone.includes('ǚ') || pTone.includes('ǜ')) {
           alts.add(pBase.replace(/u/g, 'v'));
@@ -2575,7 +2601,7 @@
       videoColPct: 46,
       cinemaMode: false,
       showLinglass: false,
-      tailPadSec: 0,
+      tailPadSec: 0.35,
       clockTrack: { lastRawTime: -1, lastPerfMs: 0 },
       pendingSeek: null,
       queuedPlayAfterReady: null,
@@ -5012,6 +5038,7 @@ ${errors.join(' | ')}`);
 
       const inputEl = document.getElementById('pinyinInput');
       inputEl.value = '';
+      inputEl.style.height = 'auto';
       document.getElementById('dictationResultBox').classList.add('hidden');
       document.getElementById('aiGrammarExplainBox').classList.add('hidden');
 
@@ -5385,7 +5412,7 @@ ${errors.join(' | ')}`);
     }
 
     function splitUserPinyinInput(rawInput, expectedChars) {
-      const cleaned = rawInput.trim().toLowerCase().replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ').trim();
+      const cleaned = rawInput.trim().toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
       if (!cleaned) return [];
       const spaceTokens = cleaned.split(' ').filter(Boolean);
       if (spaceTokens.length === expectedChars.length) return spaceTokens;
@@ -6288,7 +6315,7 @@ ${errors.join(' | ')}`);
           <article class="coro-card video-card overflow-hidden flex flex-col group">
             <div class="relative aspect-video bg-slate-900 overflow-hidden cursor-pointer open-vid-thumb" data-vid="${escapeHtml(v.id)}">
               ${thumb
-                ? `<img src="${thumb}" alt="${escapeHtml(v.title)}" class="thumb-img w-full h-full object-cover" loading="lazy" />`
+                ? `<img src="${thumb}" alt="${escapeHtml(v.title)}" class="thumb-img w-full h-full object-cover" loading="lazy" onload="if(this.naturalWidth&&this.naturalWidth<=120){this.src='https://i.ytimg.com/vi/${encodeURIComponent(v.videoId)}/mqdefault.jpg';}" onerror="this.onerror=null;this.style.display='none';this.parentElement.classList.add('bg-gradient-to-br','from-emerald-700','to-teal-900');" />`
                 : `<div class="thumb-img w-full h-full flex items-center justify-center text-white text-2xl font-extrabold bg-gradient-to-br from-emerald-600 to-teal-700">🎧 Audio / Video</div>`}
               <div class="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-transparent to-black/20 pointer-events-none"></div>
               <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-slate-950/75 border border-white/20 text-white text-[10px] font-bold tracking-wide">${escapeHtml(v.level)}</span>
@@ -6732,6 +6759,15 @@ ${errors.join(' | ')}`);
       document.getElementById('btnPrevSentence').addEventListener('click', () => goRelativeSentence(-1));
       document.getElementById('btnNextSentence').addEventListener('click', () => goRelativeSentence(1));
 
+      // Auto-grow Pinyin textarea (1-3 lines)
+      const autoGrowPinyinInput = () => {
+        const el = document.getElementById('pinyinInput');
+        if (!el) return;
+        el.style.height = 'auto';
+        el.style.height = Math.min(112, Math.max(48, el.scrollHeight)) + 'px';
+      };
+      document.getElementById('pinyinInput')?.addEventListener('input', autoGrowPinyinInput);
+
       // Keyboard Shortcuts in Dictation Input
       document.getElementById('pinyinInput').addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
@@ -7054,18 +7090,26 @@ ${errors.join(' | ')}`);
         if (fb) fb.classList.add('hidden');
       }
 
+      function syncCinemaStageRect() {
+        if (!state.cinemaMode) return;
+        const host = document.getElementById('cinemaVideoHost');
+        const stage = document.getElementById('videoStageBox');
+        if (!host || !stage) return;
+        const r = host.getBoundingClientRect();
+        if (r.height > 40) {
+          stage.style.top = `${Math.round(r.top)}px`;
+          stage.style.bottom = `${Math.max(0, Math.round(window.innerHeight - r.bottom))}px`;
+        }
+      }
+
       function enterCinemaMode() {
         if (!state.currentVideo) return;
         state.cinemaMode = true;
         const overlay = document.getElementById('cinemaFullscreenOverlay');
         const stage = document.getElementById('videoStageBox');
-        const cinemaHost = document.getElementById('cinemaVideoHost');
-        cinemaHost.appendChild(stage);
         overlay.classList.remove('hidden');
-        setTimeout(() => {
-          const ifr = stage.querySelector('iframe');
-          if (ifr) { ifr.style.width = '100%'; ifr.style.height = '100%'; }
-        }, 50);
+        if (stage) stage.classList.add('cinema-stage-fixed');
+        requestAnimationFrame(syncCinemaStageRect);
         syncCinemaHeaderAndInput();
       }
 
@@ -7074,13 +7118,17 @@ ${errors.join(' | ')}`);
         state.cinemaMode = false;
         const overlay = document.getElementById('cinemaFullscreenOverlay');
         const stage = document.getElementById('videoStageBox');
-        const normalHost = document.getElementById('normalVideoHost');
-        normalHost.appendChild(stage);
+        if (stage) {
+          stage.classList.remove('cinema-stage-fixed');
+          stage.style.top = '';
+          stage.style.bottom = '';
+        }
         overlay.classList.add('hidden');
         if (document.fullscreenElement) {
           document.exitFullscreen().catch(() => {});
         }
       }
+      window.addEventListener('resize', syncCinemaStageRect);
 
       function gradeFromCinema() {
         const cInp = document.getElementById('cinemaPinyinInput');
@@ -7233,13 +7281,14 @@ ${errors.join(' | ')}`);
       const updateTailDisplay = () => {
         const el = document.getElementById('tailPadDisplay');
         if (el) el.textContent = `${state.tailPadSec >= 0 ? '+' : ''}${state.tailPadSec.toFixed(2)}s`;
+        playbackCtrl?.refreshWindow();
       };
       document.getElementById('btnTailMinus')?.addEventListener('click', () => {
-        state.tailPadSec = Math.max(-0.3, Math.round((state.tailPadSec - 0.05) * 100) / 100);
+        state.tailPadSec = Math.max(-0.2, Math.round((state.tailPadSec - 0.05) * 100) / 100);
         updateTailDisplay();
       });
       document.getElementById('btnTailPlus')?.addEventListener('click', () => {
-        state.tailPadSec = Math.min(0.6, Math.round((state.tailPadSec + 0.05) * 100) / 100);
+        state.tailPadSec = Math.min(0.8, Math.round((state.tailPadSec + 0.05) * 100) / 100);
         updateTailDisplay();
       });
 
