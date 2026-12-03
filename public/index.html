@@ -4648,7 +4648,7 @@ ${errors.join(' | ')}`);
         getSyncOffset: () => Number(state.lgPrefs?.syncOffset) || 0,
         getTailPadding: () => {
           const v = Number(state.tailPadSec);
-          return Number.isFinite(v) && v > 0 ? v : 0.12;
+          return Number.isFinite(v) ? v : 0.35;
         },
         getPlaybackRate: () => Number(state.playbackSpeed) || 1,
         getLoopCurrent: () => !!state.loopCurrent,

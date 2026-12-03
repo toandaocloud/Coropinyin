@@ -117,14 +117,14 @@
         stopAt = Math.min(stopAt, nextStart - 0.03);
       }
     } else {
-      const tightEnd = segEnd + syncOffset + Math.min(0.22, Math.max(0.05, userTailPadding * 0.6));
+      const tightEnd = segEnd + syncOffset + Math.min(0.25, Math.max(0.08, userTailPadding * 0.65));
       stopAt = nextStart !== null && nextStart > startAt + 0.25
-        ? Math.min(tightEnd, nextStart - 0.03)
+        ? Math.max(segEnd + syncOffset, Math.min(tightEnd, nextStart - 0.03))
         : tightEnd;
     }
 
     stopAt = Math.max(startAt + 0.25, stopAt);
-    const minPlayMs = Math.max(250, ((segEnd - segStart) * 450) / rate);
+    const minPlayMs = Math.max(280, Math.min(6000, ((segEnd - segStart) * 650) / rate));
     return { startAt, stopAt, minPlayMs };
   }
 
@@ -156,6 +156,7 @@
     let stopAt = 0;
     let minPlayMs = 250;
     let seekIssuedAt = 0;
+    let seekInitialTime = 0;
     let playingConfirmedAt = 0;
     let rafId = null;
     let loopTimerId = null;
@@ -188,7 +189,7 @@
         lastPollMs = now;
       }
       if (pState !== 1) return rawTime;
-      const dt = Math.min(0.35, Math.max(0, (now - lastPollMs) / 1000) * rate);
+      const dt = Math.min(0.20, Math.max(0, (now - lastPollMs) / 1000) * rate);
       return lastRawTime + dt;
     }
 
@@ -229,8 +230,9 @@
 
       if (state === STATES.SEEKING) {
         const elapsedSeek = now - seekIssuedAt;
-        const inValidWindow = rawTime >= startAt - 1.0 && rawTime < stopAt - 0.12;
-        if (pState === 1 && (inValidWindow || elapsedSeek >= 1200)) {
+        const nearStart = rawTime >= startAt - 0.8 && rawTime <= Math.min(stopAt - 0.25, startAt + 1.5);
+        const movedFromOld = Math.abs(rawTime - seekInitialTime) > 0.25 && rawTime >= startAt - 0.8 && rawTime < stopAt - 0.15;
+        if (pState === 1 && (nearStart || movedFromOld || elapsedSeek >= 1200)) {
           playingConfirmedAt = now;
           lastRawTime = rawTime;
           lastPollMs = now;
@@ -241,7 +243,7 @@
       }
 
       const playedMs = now - playingConfirmedAt;
-      if (pState === 1 && playedMs >= minPlayMs && estTime >= stopAt) {
+      if (pState === 1 && playedMs >= minPlayMs && estTime >= stopAt && rawTime >= stopAt - 0.18) {
         playerPause();
         setState(STATES.PAUSED_AT_END);
         if (getLoopCurrent() && token === playToken) {
@@ -269,6 +271,7 @@
       stopAt = win.stopAt;
       minPlayMs = win.minPlayMs;
       seekIssuedAt = nowFn();
+      seekInitialTime = Number(getCurrentTime()) || 0;
       playingConfirmedAt = 0;
       lastRawTime = -1;
       lastPollMs = 0;

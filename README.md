@@ -31,6 +31,13 @@ npx --yes vercel --prod --yes
 
 ## Lịch sử phiên bản (Releases)
 
+### `v2.2` — Khôi phục giao diện `v2.0` & Siết chặt chống ngắt sớm trước phụ đề (`playback_controller.js`)
+- **Khôi phục trọn vẹn giao diện `v2.0`:** Hoàn tác `v2.1` về lại giao diện `v2.0` gọn nhẹ ổn định (sidebar đầy đủ, `#hardsubMask` bám sát mép đáy, Cinema Fullscreen CSS không reload YouTube).
+- **Fix dứt điểm lỗi ngắt sớm trước sub ([public/js/playback_controller.js](public/js/playback_controller.js), [public/index.html](public/index.html)):**
+  - Chặn nội suy thời gian vượt mặt âm thanh thật: chỉ cho phép dừng khi `estTime >= stopAt && rawTime >= stopAt - 0.18` (trần nội suy `<= 0.20s`).
+  - Nâng `SEEK-GUARD` khi bấm nghe lại từ gần cuối câu: kiểm tra `seekInitialTime` & `nearStart` để không chuyển sang `PLAYING_SEGMENT` khi `getCurrentTime()` vẫn đang ở cuối câu cũ.
+  - Nâng `minPlayMs` lên `65%` thời lượng câu (`max(280, min(6000, (end - start) * 650 / rate))`), giữ `stopAt >= segEnd + syncOffset` (khi không đụng câu sau), và sửa `getTailPadding()` tôn trọng cả giá trị `0.00s` / âm của người dùng.
+
 ### `v2.0` — Smart Adaptive Tail-Padding, Chuẩn hóa Chữ Số Pinyin, Cinema Fullscreen Không Reload & Đồng bộ Kho 182 Video
 - **Smart Adaptive Tail-Padding & Nội suy thời gian YouTube (`<30ms`) ([public/js/playback_controller.js](public/js/playback_controller.js)):**
   - Đặt mặc định **Nhịp dừng `+0.35s`**, tự động ăn đệm vào khoảng lặng trước câu sau (`adaptiveTail = min(0.75, max(0.35, gapToNext * 0.55))` khi `gapToNext > 0.20s`, hoặc kẹp chặt `<= nextStart - 0.03` khi 2 câu sát nhau) — trị dứt điểm lỗi mất 1–2 chữ cuối câu (như Câu 8 `我简单整理一下被子和枕头`).

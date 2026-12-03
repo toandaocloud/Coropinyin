@@ -176,8 +176,8 @@ async function main() {
     ctrl._stepForTest();
     assert.equal(pauseCalls, 0);
 
-    // Advance past minPlayMs and reach adaptive stopAt (15.55s)
-    fakeNow += 1200;
+    // Advance past minPlayMs (1950ms) and reach adaptive stopAt (15.55s)
+    fakeNow += 1600;
     fakeTime = 15.60;
     ctrl._stepForTest();
     assert.equal(pauseCalls, 1, 'Must pause once at stopAt after minPlayMs');
@@ -270,7 +270,7 @@ async function main() {
     ctrl.playSegment(0);
     fakeNow += 50;
     ctrl._stepForTest(); // SEEKING -> PLAYING_SEGMENT
-    fakeNow += 1200;
+    fakeNow += 1400;
     fakeTime = 2.60;
     ctrl._stepForTest(); // hits adaptive stopAt (2.55s) -> PAUSED_AT_END + schedules 650ms loop
     assert.equal(ctrl.getState(), STATES.PAUSED_AT_END);
