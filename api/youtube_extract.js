@@ -670,8 +670,8 @@ async function getCachedHit(videoId) {
   }
   const dbHit = await getCachedTranscript(videoId);
   if (dbHit && isMostlyChinese(dbHit.sentences)) {
-    const clean = dbHit.version === 2 ? dbHit.sentences : normalizeAndMergeChineseSegments(dbHit.sentences);
-    const out = isMostlyChinese(clean) ? { ...dbHit, sentences: clean, version: 2 } : dbHit;
+    const clean = dbHit.version === 3 ? dbHit.sentences : normalizeAndMergeChineseSegments(dbHit.sentences);
+    const out = isMostlyChinese(clean) ? { ...dbHit, sentences: clean, version: 3 } : dbHit;
     memCache.set(videoId, out);
     return out;
   }
@@ -853,7 +853,7 @@ export default async function handler(req, res) {
     if (winner && isMostlyChinese(winner.sentences)) {
       const mergedWinnerSents = normalizeAndMergeChineseSegments(winner.sentences);
       if (isMostlyChinese(mergedWinnerSents)) {
-        winner = { ...winner, sentences: mergedWinnerSents, version: 2 };
+        winner = { ...winner, sentences: mergedWinnerSents, version: 3 };
       }
       memCache.set(videoId, winner);
       await saveCachedTranscript({

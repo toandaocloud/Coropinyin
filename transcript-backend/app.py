@@ -188,13 +188,13 @@ def normalize_and_merge_chinese_segments(raw_list: list[dict]) -> list[dict]:
         merged_cjk = _count_cjk(merged_hz)
         merged_dur = seg["end"] - cur["start"]
         has_term = bool(re.search(r"[。！？.!?]\s*$", cur["hz"]))
+        # One real subtitle line = one sentence. Only glue true stubs (<= 2 Hanzi) to the next cue.
         should_merge = (
             gap <= 0.45
             and not has_term
-            and (
-                ((cur_cjk < 5 or cur_dur < 1.3) and merged_cjk <= 28 and merged_dur <= 9.5)
-                or ((cur_cjk < 10 or seg_cjk < 10) and merged_cjk <= 22 and merged_dur <= 8.0)
-            )
+            and cur_cjk <= 2
+            and merged_cjk <= 22
+            and merged_dur <= 8.0
         )
         if should_merge:
             cur["hz"] = merged_hz

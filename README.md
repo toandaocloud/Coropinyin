@@ -31,6 +31,13 @@ npx --yes vercel --prod --yes
 
 ## Lịch sử phiên bản (Releases)
 
+### `v2.3` — Tách Chuẩn 1 Dòng Phụ Đề = 1 Câu (`normalizeAndMergeChineseSegments`) & Dựng Lại Kho 182 Video (`43.799` Câu)
+- **Fix dứt điểm lỗi gộp nhầm 2 câu phụ đề thành 1 câu ([lib/transcript_utils.js](lib/transcript_utils.js), [transcript-backend/app.py](transcript-backend/app.py)):**
+  - Chỉnh quy tắc `normalizeAndMergeChineseSegments`: **1 dòng phụ đề thật = 1 câu đơn lẻ**, chỉ nối các mảnh vụn thực sự (`<= 2` chữ Hán) vào câu kế tiếp — khắc phục triệt để tình trạng nghe chép & chấm điểm gộp 2 câu (như video `cF6ur3rkhM8` *Why You Must Listen First*).
+- **Dựng lại toàn bộ 182 video mẫu từ dữ liệu gốc `v1.7` (`43.799` câu sạch):**
+  - Giữ nguyên timestamp từng dòng gốc, `0` câu `< 0.65s`, `0` chồng lấn timestamp, `0` mảnh `< 2` chữ Hán; đồng bộ `sentenceCount` & `views` trong [public/data/catalog.json](public/data/catalog.json) (`cF6ur3rkhM8`: `226` câu).
+- **Nâng cấp phiên bản cache Supabase `video_transcripts` lên `version: 3` ([api/youtube_extract.js](api/youtube_extract.js)):** Tự động chuẩn hóa lại các bản cache cũ bị gộp sai khi user mở lại link YouTube đã lưu.
+
 ### `v2.2` — Khôi phục giao diện `v2.0` & Siết chặt chống ngắt sớm trước phụ đề (`playback_controller.js`)
 - **Khôi phục trọn vẹn giao diện `v2.0`:** Hoàn tác `v2.1` về lại giao diện `v2.0` gọn nhẹ ổn định (sidebar đầy đủ, `#hardsubMask` bám sát mép đáy, Cinema Fullscreen CSS không reload YouTube).
 - **Fix dứt điểm lỗi ngắt sớm trước sub ([public/js/playback_controller.js](public/js/playback_controller.js), [public/index.html](public/index.html)):**

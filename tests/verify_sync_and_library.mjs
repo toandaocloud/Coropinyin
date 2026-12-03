@@ -65,9 +65,10 @@ async function main() {
     { start: 5.6, end: 7.2, hz: '开始吧！' },
   ]);
   assert.ok(merged.length >= 2, 'Expected merged output');
-  assert.equal(merged[0].hz, '大家 好，今天 我们学中文。');
+  assert.equal(merged[0].hz, '大家 好，今天');
   assert.equal(merged[0].start, 0.0);
-  assert.equal(merged[0].end, 2.08); // clamped cleanly before 2.1
+  assert.ok(merged[0].end <= 1.5, 'Real subtitle lines must stay separate sentences');
+  assert.ok(merged.some(m => m.hz.includes('我们学中文')), 'Full line stays its own sentence');
   for (let i = 0; i < merged.length; i++) {
     assert.ok(merged[i].end - merged[i].start >= 0.65, `Merged cue #${i} >= 0.65s`);
     assert.ok((merged[i].hz.match(/[\u4e00-\u9fff]/g) || []).length >= 2, `Merged cue #${i} >= 2 Hanzi`);
