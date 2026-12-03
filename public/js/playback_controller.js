@@ -88,108 +88,6 @@
     return normalizeChineseNumbersWithMap(rawText).text;
   }
 
-  function evaluateRealtimeDictation(rawInput, expectedChars) {
-    const chars = Array.isArray(expectedChars) ? expectedChars : [];
-    const total = chars.length;
-    const matchedFlags = new Array(total).fill(false);
-    if (!total) return { matchedFlags, matchedCount: 0, total: 0, isComplete: false };
-
-    const raw = String(rawInput || '').trim();
-    if (!raw) return { matchedFlags, matchedCount: 0, total, isComplete: false };
-
-    // Case A: User typed Hanzi (with optional digits, e.g. "早上7点" or "早上七点")
-    if (/[\u4e00-\u9fff]/.test(raw)) {
-      const normUser = normalizeChineseNumbersForPinyin(raw).replace(/[^\u4e00-\u9fff]/g, '');
-      const uChars = Array.from(normUser);
-      for (let i = 0; i < total && i < uChars.length; i++) {
-        if (uChars[i] === chars[i].hanzi) {
-          matchedFlags[i] = true;
-        }
-      }
-      const matchedCount = matchedFlags.filter(Boolean).length;
-      return { matchedFlags, matchedCount, total, isComplete: matchedCount === total };
-    }
-
-    // Case B: User typed toneless Pinyin (spaced or spaceless, with optional digits)
-    const cleaned = raw.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
-    if (!cleaned) return { matchedFlags, matchedCount: 0, total, isComplete: false };
-
-    const tokens = cleaned.split(' ').filter(Boolean);
-    if (tokens.length > 1 || cleaned.includes(' ')) {
-      for (let i = 0; i < total && i < tokens.length; i++) {
-        const alts = chars[i].alts || [chars[i].pinyinBase];
-        if (alts.includes(tokens[i])) {
-          matchedFlags[i] = true;
-        }
-      }
-    } else {
-      // Greedy prefix matching for spaceless typing (e.g. "zaoshangqidian" or "zao")
-      const compact = tokens[0] || '';
-      let pos = 0;
-      for (let i = 0; i < total && pos < compact.length; i++) {
-        const alts = (chars[i].alts || [chars[i].pinyinBase]).slice().sort((a, b) => b.length - a.length);
-        let hit = null;
-        for (const a of alts) {
-          if (a && compact.startsWith(a, pos)) {
-            hit = a;
-            break;
-          }
-        }
-        if (hit) {
-          matchedFlags[i] = true;
-          pos += hit.length;
-        } else {
-          break;
-        }
-      }
-    }
-
-    const matchedCount = matchedFlags.filter(Boolean).length;
-    return { matchedFlags, matchedCount, total, isComplete: matchedCount === total };
-  }
-
-  function buildShuffledWordTiles(expectedChars, seed) {
-    const chars = Array.isArray(expectedChars) ? expectedChars : [];
-    const tiles = [];
-    for (let i = 0; i < chars.length; ) {
-      const takeTwo = (i + 1 < chars.length) && ((i % 2 === 0 && chars.length >= 4) || chars[i].hanzi === '不' || chars[i].hanzi === '一');
-      const slice = takeTwo ? [chars[i], chars[i + 1]] : [chars[i]];
-      tiles.push({
-        id: `t_${i}`,
-        hz: slice.map(c => c.hanzi).join(''),
-        py: slice.map(c => c.pinyinBase).join(' '),
-      });
-      i += slice.length;
-    }
-    let s = Number(seed) || (chars.length * 131 + 17);
-    for (let i = tiles.length - 1; i > 0; i--) {
-      s = (s * 1103515245 + 12345) & 0x7fffffff;
-      const j = s % (i + 1);
-      [tiles[i], tiles[j]] = [tiles[j], tiles[i]];
-    }
-    return tiles;
-  }
-
-  function buildFillInBlankSlots(expectedChars, seed) {
-    const chars = Array.isArray(expectedChars) ? expectedChars : [];
-    const total = chars.length;
-    const blankSet = new Set();
-    if (total <= 1) {
-      if (total === 1) blankSet.add(0);
-      return blankSet;
-    }
-    const targetBlanks = Math.max(1, Math.min(total - 1, Math.round(total * 0.32)));
-    let s = Number(seed) || (total * 97 + 31);
-    let guard = 0;
-    while (blankSet.size < targetBlanks && guard < total * 4) {
-      s = (s * 1103515245 + 12345) & 0x7fffffff;
-      const idx = s % total;
-      blankSet.add(idx);
-      guard++;
-    }
-    return blankSet;
-  }
-
   function computeSmartPlaybackWindow(seg, nextSeg, prevSeg, opts) {
     if (!seg) return null;
     const o = opts || {};
@@ -442,9 +340,6 @@
     computeSmartPlaybackWindow,
     normalizeChineseNumbersForPinyin,
     normalizeChineseNumbersWithMap,
-    evaluateRealtimeDictation,
-    buildShuffledWordTiles,
-    buildFillInBlankSlots,
     createSentencePlaybackController,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

@@ -31,15 +31,6 @@ npx --yes vercel --prod --yes
 
 ## Lịch sử phiên bản (Releases)
 
-### `v2.1` — Trải Nghiệm Học Tập Chuẩn Corodomo Pro (Real-Time Dictation, Icon-Only Sidebar, Phụ Đề Dưới Video & Điền Từ)
-- **Kiểm tra Real-Time từng âm tiết/chữ Hán ([public/js/playback_controller.js](public/js/playback_controller.js), [public/index.html](public/index.html)):**
-  - Gõ tới đâu, các ô chữ bên dưới **tự động bật xanh tức thì** (kèm hiệu ứng micro-pop GSAP 3), hỗ trợ cả **Pinyin không dấu** lẫn **Hán tự**; gõ đủ câu nút chính tự đổi sang **`🎉 Chính xác! Làm tốt lắm (Enter)`** để bấm `Enter` sang câu mới & tự phát ngay.
-  - Bổ sung 3 phân chế độ luyện nghe (**✍️ Chép chính tả**, **🧩 Điền từ**, **⚡ Phản Xạ**), **`🧩 Chế độ dễ`** (ghép thẻ từ xáo trộn), chọn **`Số câu/lượt` (1–5)** và 4 nút trợ lực nhanh (`💡`, `🔊`, `文A`, `T`).
-- **Không gian Phòng Học tập trung tuyệt đối ([public/index.html](public/index.html)):**
-  - Sidebar trái tự động thu gọn về dạng **icon-only (`68px`)** khi vào Phòng Học; ẩn hoàn toàn nút nâng cấp thừa với tài khoản `PREMIUM`.
-  - Bổ sung thanh kéo chia tỷ lệ 2 cột **`⋮`** (`32%–68%`, lưu `localStorage`), **Khung Phụ đề Live dưới video** (bấm từng chữ tra nghĩa & lưu Sổ từ, chuyển **`简/繁`**, nút **`🙈 Ẩn video (Esc)`** luyện nghe mù chống nhìn trộm sub cứng), và hệ thống phím tắt chuẩn Corodomo (`Shift+Space`, `Alt+R`/`↑`, `Shift+←/→`, `Alt+H`/`Tab`, `Esc`).
-  - Chuyển tab (`Shadowing` ↔ `Luyện nghe` ↔ `Phát âm`) & bật/tắt `Full Màn` giữ nguyên 1 instance `YT.Player` (0 reload).
-
 ### `v2.0` — Smart Adaptive Tail-Padding, Chuẩn hóa Chữ Số Pinyin, Cinema Fullscreen Không Reload & Đồng bộ Kho 182 Video
 - **Smart Adaptive Tail-Padding & Nội suy thời gian YouTube (`<30ms`) ([public/js/playback_controller.js](public/js/playback_controller.js)):**
   - Đặt mặc định **Nhịp dừng `+0.35s`**, tự động ăn đệm vào khoảng lặng trước câu sau (`adaptiveTail = min(0.75, max(0.35, gapToNext * 0.55))` khi `gapToNext > 0.20s`, hoặc kẹp chặt `<= nextStart - 0.03` khi 2 câu sát nhau) — trị dứt điểm lỗi mất 1–2 chữ cuối câu (như Câu 8 `我简单整理一下被子和枕头`).
