@@ -29,6 +29,7 @@ async function main() {
   assert.ok(Array.isArray(catalog) && catalog.length >= 180, `Expected >= 180 videos, got ${catalog.length}`);
 
   let totalSentences = 0;
+  let acousticCuts = 0;
   for (const item of catalog) {
     const tp = path.join(ROOT, 'public', 'data', 'transcripts', `${item.videoId}.json`);
     assert.equal(fs.existsSync(tp), true, `Missing transcript JSON: ${item.videoId}`);
@@ -49,9 +50,16 @@ async function main() {
           `Timestamp overlap in ${item.videoId}#${i}: ${s.end} > ${sents[i + 1].start}`
         );
       }
+      if (s.cut !== undefined) {
+        acousticCuts++;
+        assert.ok(Number(s.cut) >= Number(s.end) - 0.05, `Acoustic cut before speech end in ${item.videoId}#${i}`);
+        if (i < sents.length - 1) {
+          assert.ok(Number(s.cut) <= Number(sents[i + 1].start) - 0.02, `Acoustic cut bleeds into next sentence in ${item.videoId}#${i}`);
+        }
+      }
     }
   }
-  console.log(`PASS: Audited ${catalog.length} videos (${totalSentences} sentences) — 0 <0.65s cues, 0 overlaps, 0 <2-Hanzi stubs`);
+  console.log(`PASS: Audited ${catalog.length} videos (${totalSentences} sentences, ${acousticCuts} acoustic cut points) — 0 <0.65s cues, 0 overlaps, 0 <2-Hanzi stubs`);
 
   // 2. Smart Chinese Transcript Merger Unit Tests
   console.log('\n=== 2. Smart Chinese Transcript Merger Unit Tests ===');
@@ -117,6 +125,20 @@ async function main() {
     { userTailPadding: 0.35, syncOffset: 0, playbackRate: 1 }
   );
   assert.ok(winTight.stopAt <= 40.07, `Expected tight stopAt <= 40.07 to avoid bleeding, got ${winTight.stopAt}`);
+
+  // 3b'. Acoustic cut point (curated library, measured on real audio) wins over heuristics
+  const winCut = computeSmartPlaybackWindow(
+    { start: 36.63, end: 40.38, cut: 40.6, hz: '我简单整理一下被子和枕头' },
+    { start: 42.3, end: 44.5 },
+    { start: 30.2, end: 34.16 },
+    { userTailPadding: 0.35, syncOffset: 0, playbackRate: 1 }
+  );
+  assert.ok(Math.abs(winCut.stopAt - 40.6) < 1e-9, `Expected acoustic cut stopAt 40.6, got ${winCut.stopAt}`);
+  const winCutNudge = computeSmartPlaybackWindow(
+    { start: 36.63, end: 40.38, cut: 40.6 }, { start: 42.3, end: 44.5 }, null,
+    { userTailPadding: 0.5, syncOffset: 0, playbackRate: 1 }
+  );
+  assert.ok(Math.abs(winCutNudge.stopAt - 40.75) < 1e-9, 'Nhịp dừng still nudges acoustic cut');
 
   // 3c. Real-time Dictation Engine, Word Tiles & Fill-in-the-Blank
   const morningChars = [

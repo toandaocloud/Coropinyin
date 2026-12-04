@@ -31,6 +31,27 @@ npx --yes vercel --prod --yes
 
 ## Lịch sử phiên bản (Releases)
 
+### `v2.4` — Pipeline dán link theo ngân sách thời gian, Căn chỉnh âm học 181 video & Khôi phục UI v2.1
+- **Dán link YouTube ([api/youtube_extract.js](api/youtube_extract.js)):**
+  - Tầng 1: Supabase cache v3.
+  - Tầng 2: `Promise.any` song song (Render, innertube, watch-page, invidious, piped), giới hạn cứng 3,8s.
+  - Tầng 3: Supadata và Gemini (`gemini-2.5-flash` / `flash-latest` / `flash-lite-latest`; đã bỏ các model 404) chạy đua nhau.
+  - Lỗi trả về `debugSources`, không lộ khóa.
+  - Kết quả Gemini một phần được tự nối tiếp ở nền (`partial`/`nextStartSec`).
+- **Render backend ([transcript-backend/app.py](transcript-backend/app.py)):**
+  - Hỗ trợ `YOUTUBE_COOKIES_B64`.
+  - yt-dlp xoay vòng client android/ios/tv_embedded/web_embedded/mweb.
+  - Chạy transcript-api và yt-dlp song song.
+- **Căn chỉnh âm học ([scripts/align_curated_audio.py](scripts/align_curated_audio.py)):**
+  - Phân tích RMS 20ms cho 181 video; mỗi câu có điểm cắt `cut` nằm trong khoảng lặng.
+  - Tỉ lệ điểm dừng rơi vào khoảng lặng: 98,7% (ngưỡng thích ứng); Morning Routine đạt 98,1% ở ngưỡng tuyệt đối −32 dBFS.
+  - Cập nhật thời lượng thật của video.
+  - Bỏ video bị chặn theo vùng `91lskKLn-Iw`.
+- **Player ([public/js/playback_controller.js](public/js/playback_controller.js)):** dừng tại `cut` âm học; nếu câu không có `cut` thì dùng tail thích ứng (mặc định +0,35s).
+- **Khôi phục UI v2.1:**
+  - Chép chính tả real-time, chế độ dễ, số câu mỗi lượt, che sub, chia cột.
+  - Phím tắt: Shift+Space, Alt+R, Shift+←/→, Alt+H, Esc.
+
 ### `v2.3` — Tách Chuẩn 1 Dòng Phụ Đề = 1 Câu (`normalizeAndMergeChineseSegments`) & Dựng Lại Kho 182 Video (`43.799` Câu)
 - **Fix dứt điểm lỗi gộp nhầm 2 câu phụ đề thành 1 câu ([lib/transcript_utils.js](lib/transcript_utils.js), [transcript-backend/app.py](transcript-backend/app.py)):**
   - Chỉnh quy tắc `normalizeAndMergeChineseSegments`: **1 dòng phụ đề thật = 1 câu đơn lẻ**, chỉ nối các mảnh vụn thực sự (`<= 2` chữ Hán) vào câu kế tiếp — khắc phục triệt để tình trạng nghe chép & chấm điểm gộp 2 câu (như video `cF6ur3rkhM8` *Why You Must Listen First*).

@@ -557,7 +557,7 @@ async function tryGeminiYouTubeExtract(videoId, startSec = 0, endSec = 60, dbg =
   const prompt =
     `Listen to this Mandarin Chinese YouTube video segment (${s0}s to ${s1}s) and read any on-screen/spoken Chinese. ` +
     `Return ONLY a compact JSON array of short single-sentence tuples: [[startSec, endSec, "简体中文单句", "Nghĩa tiếng Việt"], ...]. ` +
-    `Use absolute video timestamps in seconds between ${s0} and ${s1}. Keep each Chinese sentence concise (1 clause/sentence).`;
+    `Use absolute video timestamps in seconds (0.1s precision, exactly when each sentence starts and ends being spoken) between ${s0} and ${s1}. One subtitle line per tuple, keep each Chinese sentence concise (1 clause/sentence).`;
 
   const callModel = async (apiKey, model, timeoutMs = 7500) => {
     const generationConfig = {
@@ -653,16 +653,12 @@ async function tryGeminiYouTubeExtract(videoId, startSec = 0, endSec = 60, dbg =
   for (const apiKey of keys) {
     try {
       return await Promise.any([
-        callModel(apiKey, 'gemini-2.5-flash-lite', 7500),
-        callModel(apiKey, 'gemini-2.0-flash', 7500),
+        callModel(apiKey, 'gemini-2.5-flash', 8000),
+        callModel(apiKey, 'gemini-flash-latest', 8000),
+        callModel(apiKey, 'gemini-flash-lite-latest', 8000),
       ]);
     } catch (e) {
       if (dbg) (e?.errors || [e]).forEach(x => dbg.push({ source: 'gemini', error: String(x?.message || x).slice(0, 90) }));
-    }
-    try {
-      return await callModel(apiKey, 'gemini-2.5-flash', 7500);
-    } catch (e) {
-      if (dbg) dbg.push({ source: 'gemini', error: String(e?.message || e).slice(0, 90) });
     }
   }
   return null;
