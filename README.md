@@ -31,6 +31,13 @@ npx --yes vercel --prod --yes
 
 ## Lịch sử phiên bản (Releases)
 
+### `v3.0` — CoroPinyin 3.0 Pro Upgrade
+- **Transcript Engine v6.0 ([lib/transcript_utils.js](lib/transcript_utils.js)):** Hỗ trợ word-level timestamps (`words: [{ w, s, e }]`) từ `json3` (`tStartMs + tOffsetMs`) và `srv3`, phân biệt phụ đề cuộn ASR và phụ đề thủ công của creator để cắt chuẩn từng chữ không cắt lẹm từ cuối.
+- **YouTube Extractor v6.0 ([api/youtube_extract.js](api/youtube_extract.js)):** Bổ sung gộp request đồng thời (`inflightMap`) + Supabase Shared Cache v4 (`<100ms`), đua song song đủ 5 InnerTube clients (`ANDROID_VR`, `TVHTML5_SIMPLY_EMBEDDED`, `WEB_EMBEDDED_PLAYER`, `IOS`, `ANDROID`), Watch Page bypass consent, Render backend, Piped/Invidious và Supadata fallback trong ngân sách `<8.5s`.
+- **Render Transcript Backend v4.0 ([transcript-backend/app.py](transcript-backend/app.py), [transcript-backend/requirements.txt](transcript-backend/requirements.txt)):** Đồng bộ thuật toán phân tách câu & trích xuất phụ đề cho FastAPI server.
+- **Playback Controller v3.0 & Studio UI v3.0 ([public/js/playback_controller.js](public/js/playback_controller.js), [public/js/coro_studio_v3.js](public/js/coro_studio_v3.js), [public/css/coro_studio_v3.css](public/css/coro_studio_v3.css)):** Cải tiến trình điều khiển phát câu chính xác và lớp giao diện Studio Pro 3.0 gắn vào [public/index.html](public/index.html) kèm cấu hình `Cache-Control: public, max-age=0, must-revalidate` cho `/js/*` và `/css/*` trong [vercel.json](vercel.json).
+- **Kiểm thử v3.0 ([tests/verify_v3_upgrade.mjs](tests/verify_v3_upgrade.mjs)):** Bổ sung bộ test xác nhận các thuật toán và tài nguyên v3.0.
+
 ### `v2.4` — Pipeline dán link theo ngân sách thời gian, Căn chỉnh âm học 181 video & Khôi phục UI v2.1
 - **Dán link YouTube ([api/youtube_extract.js](api/youtube_extract.js)):**
   - Tầng 1: Supabase cache v3.

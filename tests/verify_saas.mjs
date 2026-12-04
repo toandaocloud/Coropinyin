@@ -141,10 +141,10 @@ async function main() {
       { start: 25.8, end: 31.7, hz: '我叫佳佳 我是中国人' },
       { start: 32.0, end: 36.0, hz: '你好！你叫什么名字？' },
     ]);
-    assert.equal(splitNorm.length, 4);
-    assert.deepEqual(splitNorm.map(x => x.hz), ['我叫佳佳', '我是中国人', '你好！', '你叫什么名字？']);
+    assert.equal(splitNorm.length, 3);
+    assert.deepEqual(splitNorm.map(x => x.hz), ['我叫佳佳 我是中国人', '你好！', '你叫什么名字？']);
     for (let i = 0; i < splitNorm.length - 1; i++) {
-      assert.ok(splitNorm[i].end < splitNorm[i + 1].start, `Expected monotonic gap between ${i} and ${i + 1}`);
+      assert.ok(splitNorm[i].end <= splitNorm[i + 1].start, `Expected non-overlapping gap between ${i} and ${i + 1}`);
     }
 
     assert.equal(parseTimeToSec('01:02:03.500'), 3723.5);

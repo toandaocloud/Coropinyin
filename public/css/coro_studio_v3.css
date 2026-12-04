@@ -1,0 +1,512 @@
+/* ==========================================================================
+ * CoroPinyin 3.0 Pro Studio Stylesheet
+ * Brand: Panda CoroPinyin (Emerald Pro + Gold Premium + Light/Dark Cinema)
+ * Strict Rule: ZERO 3D tilt / rotateX / rotateY / wobble effects!
+ * ========================================================================== */
+
+:root {
+  --coro-emerald-500: #10b981;
+  --coro-emerald-600: #059669;
+  --coro-emerald-700: #047857;
+  --coro-emerald-soft: rgba(16, 185, 129, 0.12);
+  --coro-gold-500: #f59e0b;
+  --coro-gold-600: #d97706;
+  --coro-gold-soft: rgba(245, 158, 11, 0.14);
+  --coro-surface: #ffffff;
+  --coro-surface-2: #f8fafc;
+  --coro-border: #e2e8f0;
+  --coro-text: #0f172a;
+  --coro-muted: #64748b;
+}
+
+.dark,
+[data-theme="dark"],
+body.cinema-dark,
+body.dark-mode {
+  --coro-surface: #0f172a;
+  --coro-surface-2: #1e293b;
+  --coro-border: rgba(148, 163, 184, 0.2);
+  --coro-text: #f8fafc;
+  --coro-muted: #94a3b8;
+  --coro-emerald-soft: rgba(16, 185, 129, 0.18);
+  --coro-gold-soft: rgba(245, 158, 11, 0.18);
+}
+
+/* Hard guard against any unwanted 3D tilt/wobble across cards & buttons */
+.video-card,
+.studio-card,
+.coro-v3-card,
+.coro-banchep-item {
+  transform-style: flat !important;
+  perspective: none !important;
+}
+
+/* Keep YouTube IFrame alive without reload when hiding video for blind listening */
+.coro-video-hidden-keepalive {
+  height: 1px !important;
+  min-height: 0 !important;
+  max-height: 1px !important;
+  opacity: 0 !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+
+/* Audio-only placeholder banner shown when video is hidden */
+#coroAudioFocusBanner {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  margin-bottom: 12px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(5, 150, 105, 0.10), rgba(245, 158, 11, 0.08));
+  border: 1px solid rgba(16, 185, 129, 0.32);
+  color: var(--coro-text);
+}
+
+#coroAudioFocusBanner.is-visible {
+  display: flex;
+}
+
+/* Top Quick-Control Bar (Corodomo + Baolingo Pro Controls) */
+#coroV3QuickBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  margin: 8px 0 10px;
+  border-radius: 14px;
+  background: var(--coro-surface);
+  border: 1px solid var(--coro-border);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.coro-v3-btn-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.coro-v3-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  border-radius: 999px;
+  border: 1px solid var(--coro-border);
+  background: var(--coro-surface-2);
+  color: var(--coro-text);
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.coro-v3-pill:hover {
+  border-color: var(--coro-emerald-500);
+}
+
+.coro-v3-pill.is-active {
+  background: var(--coro-emerald-600);
+  border-color: var(--coro-emerald-600);
+  color: #ffffff;
+}
+
+.coro-v3-pill.is-gold {
+  background: var(--coro-gold-soft);
+  border-color: rgba(245, 158, 11, 0.45);
+  color: #b45309;
+}
+
+.dark .coro-v3-pill.is-gold,
+[data-theme="dark"] .coro-v3-pill.is-gold {
+  color: #fbbf24;
+}
+
+.coro-v3-kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  font-size: 10.5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  border-radius: 5px;
+  background: rgba(15, 23, 42, 0.07);
+  color: inherit;
+  opacity: 0.85;
+}
+
+.coro-v3-pill.is-active .coro-v3-kbd {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/* Hardcoded-Subtitle Frosted Mask Bar pinned at bottom of #videoStageBox */
+#coroHardsubMask {
+  position: absolute;
+  left: 3%;
+  right: 3%;
+  bottom: 6%;
+  height: 16%;
+  z-index: 28;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.86);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(16, 185, 129, 0.38);
+  color: rgba(248, 250, 252, 0.78);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  user-select: none;
+}
+
+#coroHardsubMask.is-visible {
+  display: flex;
+}
+
+#coroHardsubMask[data-size="sm"] {
+  height: 11%;
+  bottom: 4%;
+}
+
+#coroHardsubMask[data-size="md"] {
+  height: 17%;
+  bottom: 5%;
+}
+
+#coroHardsubMask[data-size="lg"] {
+  height: 24%;
+  bottom: 4%;
+}
+
+.coro-mask-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  opacity: 0.55;
+  transition: opacity 0.15s ease;
+}
+
+#coroHardsubMask:hover .coro-mask-controls {
+  opacity: 1;
+}
+
+.coro-mask-size-btn {
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  border: none;
+  cursor: pointer;
+}
+
+.coro-mask-size-btn.is-active {
+  background: var(--coro-emerald-500);
+}
+
+/* Baolingo-style Right Docked "BẢN CHÉP" Panel */
+#coroBanChepDrawer {
+  margin-top: 12px;
+  border-radius: 16px;
+  background: var(--coro-surface);
+  border: 1px solid var(--coro-border);
+  overflow: hidden;
+}
+
+#coroBanChepDrawer.is-collapsed #coroBanChepList {
+  display: none;
+}
+
+.coro-banchep-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--coro-surface-2);
+  border-bottom: 1px solid var(--coro-border);
+}
+
+.coro-banchep-progress-wrap {
+  flex: 1;
+  max-width: 180px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.22);
+  overflow: hidden;
+}
+
+.coro-banchep-progress-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--coro-emerald-600), var(--coro-emerald-500));
+  transition: width 0.25s ease;
+}
+
+#coroBanChepList {
+  max-height: 310px;
+  overflow-y: auto;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.coro-banchep-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: var(--coro-surface-2);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.coro-banchep-item:hover {
+  border-color: rgba(16, 185, 129, 0.45);
+}
+
+.coro-banchep-item.is-current {
+  background: var(--coro-emerald-soft);
+  border-color: var(--coro-emerald-500);
+}
+
+.coro-banchep-item.is-done .coro-banchep-idx {
+  background: var(--coro-emerald-600);
+  color: #fff;
+}
+
+.coro-banchep-idx {
+  flex-shrink: 0;
+  min-width: 30px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: rgba(148, 163, 184, 0.18);
+  color: var(--coro-text);
+}
+
+.coro-banchep-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.coro-banchep-hz {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--coro-text);
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+.coro-banchep-dots {
+  letter-spacing: 0.18em;
+  color: var(--coro-muted);
+  font-weight: 700;
+}
+
+.coro-banchep-vi {
+  font-size: 12px;
+  color: var(--coro-muted);
+  margin-top: 2px;
+}
+
+.coro-banchep-time {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--coro-muted);
+  padding-top: 2px;
+}
+
+/* Dictation Mistake Diff & Shortcut Helper (Corodomo + Baolingo style) */
+#coroDictationHelperBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 7px 11px;
+  border-radius: 11px;
+  background: var(--coro-surface-2);
+  border: 1px dashed var(--coro-border);
+  font-size: 12px;
+  color: var(--coro-muted);
+}
+
+#coroDictationDiffBox {
+  display: none;
+  margin-top: 10px;
+  padding: 10px 13px;
+  border-radius: 12px;
+  background: var(--coro-surface-2);
+  border: 1px solid var(--coro-border);
+}
+
+#coroDictationDiffBox.is-visible {
+  display: block;
+}
+
+.coro-diff-char {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3px 6px;
+  margin: 2px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+}
+
+.coro-diff-char.is-ok {
+  background: rgba(16, 185, 129, 0.13);
+  border-color: rgba(16, 185, 129, 0.35);
+  color: #047857;
+}
+
+.dark .coro-diff-char.is-ok {
+  color: #34d399;
+}
+
+.coro-diff-char.is-miss {
+  background: rgba(244, 63, 94, 0.12);
+  border-color: rgba(244, 63, 94, 0.38);
+  color: #be123c;
+}
+
+.dark .coro-diff-char.is-miss {
+  color: #fb7185;
+}
+
+.coro-diff-py {
+  font-size: 10.5px;
+  line-height: 1.1;
+  opacity: 0.88;
+}
+
+.coro-diff-hz {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+/* NhaiHSK + Corodomo 3-Step Shadowing Coach & Live Karaoke */
+#coroShadowCoachBox {
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--coro-surface);
+  border: 1px solid var(--coro-border);
+}
+
+.coro-shadow-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.coro-shadow-step {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--coro-surface-2);
+  color: var(--coro-muted);
+  border: 1px solid var(--coro-border);
+}
+
+.coro-shadow-step.is-active {
+  background: var(--coro-emerald-soft);
+  color: var(--coro-emerald-600);
+  border-color: var(--coro-emerald-500);
+}
+
+.coro-karaoke-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--coro-surface-2);
+  min-height: 52px;
+  align-items: center;
+}
+
+.coro-karaoke-word {
+  padding: 3px 7px;
+  border-radius: 8px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--coro-text);
+  transition: background-color 0.1s ease, color 0.1s ease;
+}
+
+.coro-karaoke-word.is-sung {
+  color: var(--coro-emerald-600);
+  background: var(--coro-emerald-soft);
+}
+
+.coro-karaoke-word.is-now {
+  color: #ffffff;
+  background: var(--coro-emerald-600);
+}
+
+.coro-rhythm-bar-track {
+  height: 5px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.22);
+  overflow: hidden;
+}
+
+.coro-rhythm-bar-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--coro-emerald-500), var(--coro-gold-500));
+  transition: width 0.06s linear;
+}
+
+.coro-sandhi-tips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 9px;
+}
+
+.coro-sandhi-badge {
+  font-size: 11.5px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: var(--coro-gold-soft);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: var(--coro-text);
+}
+
+.coro-rec-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
