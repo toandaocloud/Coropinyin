@@ -396,6 +396,27 @@
       border: 0 !important;
     }
     body.sidebar-collapsed #appSidebar { display: none !important; }
+    @media (min-width: 1024px) {
+      body.sidebar-icon-only:not(.sidebar-collapsed) #appSidebar {
+        width: 68px !important;
+        padding-left: 8px;
+        padding-right: 8px;
+        align-items: center;
+      }
+      body.sidebar-icon-only:not(.sidebar-collapsed) #appSidebar .sidebar-hide-mini,
+      body.sidebar-icon-only:not(.sidebar-collapsed) #appSidebar #sidebarNav span,
+      body.sidebar-icon-only:not(.sidebar-collapsed) #appSidebar #sidebarAccountCard,
+      body.sidebar-icon-only:not(.sidebar-collapsed) #appSidebar #sidebarBackendNote,
+      body.sidebar-icon-only:not(.sidebar-collapsed) #appSidebar #btnQuickOpenRouter,
+      body.sidebar-icon-only:not(.sidebar-collapsed) #appSidebar #btnThemeToggle,
+      body.sidebar-icon-only:not(.sidebar-collapsed) #appSidebar #btnCollapseDesktopSidebar {
+        display: none !important;
+      }
+      body.sidebar-icon-only:not(.sidebar-collapsed) #appSidebar .nav-item {
+        justify-content: center;
+        padding: 10px 0;
+      }
+    }
     .studio-split-grid {
       display: grid;
       grid-template-columns: 1fr;
@@ -404,7 +425,31 @@
     }
     @media (min-width: 1024px) {
       .studio-split-grid {
-        grid-template-columns: var(--video-col-pct, 46%) minmax(0, 1fr);
+        grid-template-columns: var(--video-col-pct, 46%) 10px minmax(0, 1fr);
+        gap: 10px;
+      }
+    }
+    #studioSplitResizer {
+      display: none;
+    }
+    @media (min-width: 1024px) {
+      #studioSplitResizer {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 10px;
+        height: 220px;
+        align-self: center;
+        border-radius: 9999px;
+        cursor: col-resize;
+        color: #94A3B8;
+        background: rgba(148, 163, 184, 0.14);
+        transition: background-color 0.15s ease, color 0.15s ease;
+        user-select: none;
+      }
+      #studioSplitResizer:hover, #studioSplitResizer.dragging {
+        background: rgba(16, 185, 129, 0.25);
+        color: #059669;
       }
     }
     #cinemaFullscreenOverlay {
@@ -802,10 +847,10 @@
       <div class="flex items-center justify-between gap-2 pb-1">
         <div class="flex items-center gap-2.5 min-w-0">
           <img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAQDAwMDAgQDAwMEBAQFBgoGBgUFBgwICQcKDgwPDg4MDQ0PERYTDxAVEQ0NExoTFRcYGRkZDxIbHRsYHRYYGRj/2wBDAQQEBAYFBgsGBgsYEA0QGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBj/wAARCACgAKADASIAAhEBAxEB/8QAHQAAAgMAAwEBAAAAAAAAAAAABgcEBQgCAwkAAf/EAFEQAAEDAwIDBAUHCAUICgMAAAECAwQFBhEAIQcSMQgTQVEUImFxgRUyQpGhsdEjUmJygpXB0hdDkpOUFiQzNVNXY3QYNDdERVRldaKywuHx/8QAGwEAAgMBAQEAAAAAAAAAAAAABAUCAwYBAAf/xAA4EQABAwIEAwUHAwMFAQAAAAABAgMRAAQFEiExQVFhBhMicaEUMkKRscHRYoHwFRbhI0OCkqLS/9oADAMBAAIRAxEAPwDz/wBWdv27XLqr7FEt2mSKjPfOG48dPMo+ZPgAPEnAHjrvtO1qxel4QbaoMbv50xzkQDslI6qWo+CUgEk+Q16M8J+E1u8L7TTTqS0l+e8kGbUlow5JV/8AigfRR0Hjk5OqH3w2OtJcYxlGHpCQJWdh9z0+tIjh92NW1tNTuItcc5yAo0ylEDl9i3iDn3JH7WtA25wM4U240gUyxKOpxHR+W16U57+Z0q+zTAZa3AA0TxbamKthVTVHcC+9HKjG5bxurHvx8M6Xlxxydaxftd/iCjKjAEwNBHkKEY1uUZhpLbFIp7SPzURW0j7BqamhU04xTYf9wj8NXLMXcZB1LLLTDC331oaabSVrccUEpQkdSSdgB5nVNVtWylVRpoFMyMU2H/h0fhrtTbtNKs/JkPP/AC6Pw0p757SNvUhp1ix2ItaLaihysy1qapzah1DZHryVexv1f0tLWP2t7uS5h0Wo4Aei6ZLbB+KXT92i0WL6xmAp0zgb605ojzrVCLcpeP8AVkLP/Lo/DXMW5TM7UuF/h0fhrOMLteVX/vVvWlIH/CqUmMT/AG2lffoihdrWC7y+lcP3VjxNPrsV76gvkOvKsHx8NX/0R4cPWnYq3qWD/quFn/l0fhrqXQaYN/kyF/h0fhoCo/aY4c1KoR4lVgXDb5kOJZRIqUJJjhaiAkKdaWtKQSQMnA366cionzieVISMqUtQSE+8nYaHcbW174ihncMcSQkgyaEl0Gl4/wBWQ/8ADo/DUdyhU3l2psL+4R+Gi16GUH1hsRkEEEEeYI6jUV1jwCdQBmlr1opJIOhoRdodOH/h0T+4R+GquXbtGkIKH6PT3U/muRW1D7RoyeYO+RqtfZ6jUgaVvNqTSkuPghwsuJtwVCx6ShxXV6G36K5/abI+3OkHfnZASlp2dw+ra1LGVCm1Qj1vYh4AfUofHWxnmhk7agvMjPTVyHlJ2Nct8XvbNUtOGOR1HyP2ryprtArVs1x+jV+myKfOYOHGH08qh7R5g+BGx8NVuvSLilwrt7iZbCqfVmQzNZSfQqihOXIyj/8AZBPVJ2Phg4OvPa67XrFmXfNtuux+5mxHORYBylY6pWk+KVAgg+R0e08HB1r6HgeOt4mgpIyuDcfcdPpWvOx9w9ap9lS7/mxwZlUWqLEUobojoVhRH6ywR7kDz1qlhjcbaGOH1totjhrQLfaTgQYDLCvaoIBUfioqPx0bRmNhpU6vOsmsLePKvLpbx4nTy4elc4zKkrSttSkrScpI2IOjKLcE82+qOt8mXzhKXT87kxuff4Z9uhhx2JAp706dKYixWEFx6Q+4G220jqpSjsAPM6U39PsGvX9FoNnMj5GQh2VLrctJQZLLSSpQiNHcpOw75eBj5oOx1Bbyrdlx/wCFIJPkB9eVaDArO5ddDVtpm06a0bcQuK9rcPQGKk8/Va9ISXI9GgkLku/przs035rWQPLPTWPeJ3Gu4L3krj12Ww/ESrLdv09ahTmSOheXsqUse3CAeg0EXlf9dva4J1TnOoZRLcKi20kJJRn1EKV1UEjHUnx0IPlwKbZZIStwn1z9EAbnWgsLPI2lbqYWd+MHlWpYw9m2UcpzHmfxUmqViXUJYdnyFvvY5W2kjZA8AlI2SPdgajoanObpYbbH/EXk/UNTIcFtlB5AST1Ud1K951NU5CiAelyWWc9A4sAn3DTPLzoreqj0eooyS0y4PJCyk/briFtKY74ggZ5cEb82cYx552xori06fUWgunUKtzU9eeJS5DqT8Uoxpi8Fa3YnCy5bkvPiPZdZeqcGOzIoDcyC60kyFKKXEoS4gIS58xXeK+akKxv1rcWEJka14gxpTC7P/ZanzJUK+uKEN2HEaWiRAt10crjqgQpDsofRSDghrqdirHzTrG6lhq2Vg/1shCT7cBSvw1he4O2Nxgq9SckUaTR6FDJ/Jx40NEggfpOO5Kj7QB7tEdh9tG6oVRZh8RqPArdMUsFyVCjpZks/pBHzF48sJPkdZnGsOuMQtnGc0FQI8pqVolbF0i5WMwSZgVs+PEESlRYrq0tpjsAurV0R9JRPuKsar4VQj1ZUtLMNxlLCQtLhVzBSc4wryUeox5H365w6lR76smJVqFWkv0yocsluWynnDyN/VI2IIPUHoRg9NSHjCpNIXgpiwY6S6tSz5Ddaj4nH4DSAW92i5bZZ8LDYg7Eq0gDmAOeknnQVy7ZeyvP3AzPuE9Mmu9V77Oc4G+hip1yhwXixKqsRDo/qg4FKHwGTq8oNt1K/2U1mtPSqZbjhzFp7Ki29MR4OPLG6UnwSOo+1h02hW3bkZDNLplOpyCeVPI2lBUf1juT8c60bdqpQlWlZFjBn75PeJhCDsTqT1jTTlJHlSHeuKiHdU0oB+ktpaR9ZTr9ZlwpqeaJLYfH/AA1hX3a0aoBQ5VjmB8Dvocrdg2hX0k1ChxQ/4SY6e5eSfMLRg/Xqw2nI1y47HPxLToJ5EEesq+lJF9oEazP2suHzVUsVi+YbAE6kqSzJUkbuRlqwM+fIsj4LOtY3bZ1XspszxKdqtBzhchafy8MHoXMbLR+kNx46B7vojFy2LV6E9yrZqEN2Pnw9ZBCT9eD8NUDMysTWaY7/AAm+Qp1OVSTr1B38wR/JFHURA5Rq7jRnCwH+Q93zcnN7cZx9Wq2GjdJIyB1HTOmBHlUZVoJbRAIw7y91z7heM83N7vw0O2gKmTFNsMtEu5sygIE+dKLi/wAM6pxN4etUOk1pmmSY8tExKJbJdiyilKgG3kjcpBUFDrhSQSDrP1u8DuKFm3Nc8qsKpdXnOUCU0x8nzi86pbgAbBQpKSgK5VYz1wcdNa8uKuRbUsasXPNRzRqZDdmLRnHMEIKuXPtIA+OkjwLh3rM4d12+ruqDvyldUv5TbYW2PyKAjkQd9wkpA5U9AlKfM6U9ocSVZ4U4JGpAAPHWT6CvovZFhxbwA90fU1hNbL7Si1Ieebdb9RTYARykbEYxnYjG+ucKHU51YhxafHkVKU653TMVlvnedUrYJQEjKj7Ma75YqdVu+THLbs2py5y2+RlGVvvKcIwlI8VKOwHnr0b7N/Z1pnCe3mriuCOzMvSW1+WfOFpp6FDdlk+fgtY3J2Hq9d0HlZQo70apCRpSj4Xdiip1KGxWOLNbepiFgLFAo7g75I8n5G4B80tj9rWoLP4McK7DaSLVsSiwnk9Za44fkK9pec5ln69Hevzx1QtxStzUQkCv3KgAAogeQONcHm25DC2ZCEvNLGFNuDnSoe0HY656+1XUqTPELsu8IOIDDzy7dboFUWMpqNEAjL5vNbYHdr+Kc+0awrxq7PN78GJvpc9Iq9uOud3HrUVBCAT0Q8jctLPhklJ8Cemt3cTeO6rM4gw+H1oWRVL2u2RH9LXToLgaTGaPRTi8Hc4zjGAMEkZAI5RO0XZV5V2Vwu4t2XNsyqTU+jOUyvpDkWSF7BBcIGOb6JUADthWdXJKhXtRSe7Dd2zZDF1WNIdU5FjJaqkVKjnuytRbdA9hIQr3589aQv8AZ9Mh0SgrWUs1arx4b5Hi3kqUn48uNIqg8Kal2fOPdWj2tcMWLEuNpKaH8sQy/HfQhRW5DddSoLQ6kkcqhnmTg4JBGms/cUq/LQlsR6aul3jbkpmc7SVrDh5kHmStpY/0jTiQrlVtuMEAjS+5SO9zDasfjbrbhdaT7wGo5jjHmNKJ+PV41CxeFEZ+g1VmjzJdSjQWpakApjoKuZaiCD6oQg526Z0qZF6z69OkWrWanRuIlFNz06DCrM2mt92rvG1uS0oCMJJQgEBaTtzddOaXRqDxejWhdKZ59CpU1U9cEtpWHHe7KC07n5pSVb7HPxzonk2XakqLBjO29Tg1AWtcRDTIbSwpaFIWUBOOUlKlDPt0ZvTVTK7pXetr8BAjkRHy48p0FI21uOd0U+2KRIn2PSk0WbR6jMo8enS1h4twgSkLSoEISUAAHJORnxxoqrPGqBU4zFOtmorptQdTS1ia7AE6OHZu7cZSQ4g8/L6yiOiQTudtS73senWzbdOn2XZU+tVKDTXbdpdMjyMMMNSBhTjvMc8oxurOd/iKa3+z+qhcO7Wo0esR0T6ZUDWag4porRLl9wptoA5BShtSk465CTsCddqATdoPdAzp+BodOMnoBRvZ3E6xr6Qm34lzUyrVb0ZXpcVllbSXeX1HShDm/JnO2ScEE9dKaZSvkC5qzbAUpTUB8GNk5PcODnQD7gSPhousrhHWbVu+wVvOwnYFt0GVGffZUQp+a+tPOQkjJTjmOT9WqG4JbVY4t3PUYhC4zSmYKXBuFrbRhePcTjQl2Bkms52qSV2zS3hDgVA8ssn1j+Gr+GnKEnRBEb9UAdNU8BBIGNEURGAMDSsChbFuaob6ixZ1oKo9TiodpNQWI89biSpKGuuDjoFEBOTsM76pptWiM2zImNqQiGgFLPLsChA3IHlscewaJ76uxqyOH82vqh+mvpKI8WHzcvpMh1QQ22T4AqUMnwAOse/Jl33NxCq9Gl1e9LjpDCAKnFttpSkSJLg53U8yRhlsFRTyA5wAMdTrOY32WuMWcDiHgEgRBnTmRHE9Y84r6BhXae0wlsW7rZKtVeHUnzHp9tzVv2K+GDVxXjVeMFZi88aHKcjUkLT6pkLypx4fqJUEj9JavEa3hkAYAwBrGdnU+iQIi2eFteuGy6zT1Eqpr0h5TSF9SmRDeJSQrx2B8QdaD4c8U03bYtVl1qC3T7ht/nbrNObVzJStKCtLjZO5acSOZJ948Nb8LCtBwoDDcfYxBZbSClY4HegPtA9qCmcJJhte3YUesXSWw46h9ZEeAlQyku43UsjcIBG2CSMjOYWe2Hx3iVduoyqvS3oxVn0N+lNoYWPIEYX8QrOlbTbiuq4uM0e6IEdqq3NVKp6SwzJjpkpekOr9RJbXlKgCoAA7DA8taon8cqbYDT9s8X7zc4oVUpLc+3aXSIQpsJfQtKfUgFak+PLsDsQMaJyhOkU72rQPBHjJR+M/D5VahxvQKnDWI9SpxXz9w4RkKSfpNqGSkkZ2IO40zeuwyfYNYx7IsqiVHtAcQK1Y1En0Oz3KYwRCmPB30d4ucwRzjYgYeKckkJ66Ou0VIhVk0GpUzjpW6JABQhVBtJxt6RPBXlT6FodSU8qfpLJRsMDmODSsBJ1qbTK3VhDYknlSU7WUR6zu1ZEuOvoqzln3G1DXUWqY+Y7spqPhDkdLgIwQQhfLkA5TuMAgOqtwQuK/Ztu2YtM5xdi1hg0SVVHu/mfJMxxTaYj7pyXChSQQSSRsMnqdV3LcXCntAOQOE06k1uU1MYdfYq8mOYzsJ9pvIKC4MqcKebO3KQCDnOyindjjirR7Zm2VaF22u9bk+Y3MlPSEuxpMlTYIaD2ErBSjmUQlJAySTk4xNDiVDQ1J63dYUEupKTyOlEHBmoz+0N2U6vw/rE8C6LYeZVTKs+olSCAVRnFqG+RyraUdyU4O51LF0T6LVaFeNXjqgV+35qKLcsY7HuHVJQ6FY+cgKU0+hXQg5HU6NeCXCxPAu36lTm6i1VK1UHULnzQ0UtDkBCWmkk55U8yiVHck9AANBPaixGo0e6Y7KWV1qFJoc9KOjzjSO/jKx5j8qjz3A8BqhYS4qB/OdZ3tHgzvcpxBsQpEfuONOG4aE9az1RvK2K2mhPoQp6ay4jvIkrHitvwUegKd99G1KulUbhrBuW9lw6M67HD76SopQjO4ABySrGPVGTnbVDX7U/yqs+BS51RmQlN9y84qPykrWlI2UFAggK394GocWwKOzU0VOqSJ9eno3RJqz5fKD+in5o+rQiHe7B40obFzZvrNsjwkcT4ZJ1Mc+gidZNTmuNNiK/60/VIQO6TJpzyQoeBBAOx667HONHDxKfyFXkyl+DceC8pR/wDjqetokYO48jvqtYkRJi5KYjiVKjullzlx6qgAfD3/AH657UvlUl4hiKNCtH/U/wD3VFW7/uq6Iq4FqUeXQobo5XKtUkhDwSevdNDcH2np7OuqKPR4tHpDdPhpPdtj5yjlS1HqonzJ0Zvt9cjVPMZyk7aFdeU5vWcv0vPL7x9RUr0HQDh9TxNSKeg8o8NEUQdNU0JACAo7DVxFWhRHItKj5JUDqtFMrEZaV/aJW1Ksi3beU68yupV1jD7KuVbSGUOOrUk/nYHKPIqz4aG4NQuG16BTlUhuTRaMlP8AmTMdHJG5Qd8Doo5zkqypRyTnOibtDQXRYNGuhtBUmhVZqRIP5jDqVMLUfYkuIPuzqTbHEyh0PgOKfPbj1GoIddjtU50BQcSTzJWsf7Mc3XxxgaZNJzIFL8YHeXmRx4tJCMwPMg7cCd9AOO1CvEp+PWbKpvF2nMtxq3R3kRaqWtu/iqWErSrzCCpDiSegKh46rbZqzFI7RVtz1gfJ9zsO23UkZwHOZBcYJ9oUlSM+StVcurBHBK+4zwSGHoDqj4JSru1dB7+XHw0CIqUp2u2SgLUt9u4KWptI6lffpz9hOiGWjvSqzxNTl5aXQ98nKrrwn1qvvLsg8UbYu91Vmv0+p01L3eQZSaiiJIaTnKApKykhSRgcySQcZ26al2b2J+I1dmNv3XW6LQoBVlxUd/06QodTypThGfaVfA62jPizVVN4uMOurU4cLSkkKGdsHV7QYT8KG6t8FHeEHl/Nx56sDypiK+7PWyG2gsKk1TcOOGdp8LbGbta14a24xUXJMh5XM9KcIwpxxXicbADAAwABrM1vcMqTSJNRoNTQpNUpshUaQywkNHkCj3ThwMqStHKoK6bkdQda7crVHZXyPVantqHguS2k/adVFbtCy72WzKq9JgVR5lPK3JbWQ6hPXlDjagrl8cZxqh9kuiicDxv+nOqI1Ct430pF8LrKSz2h4UumyHHotIhvyJXOMlhx1HdNNqI25lBTigOuEZPUZ0z01V0Sh0S2qSmmUGlxadDSor7qO3ygqPVSvFSj4k5OhysX1Icrki27KpIr1YYITKcW73MKnk9O/ewfW8e7QCrzxqTTWRMULjmMe1v+0O6bADcn9huaI5lEgTJZfWHEuK+dyKxzaVfEyhUm7OMnDWw3Ypfi05+Vc82OPotsNhpkr/RU88PfyK1LuJtNLhJncUuLUmE278ynUVYpjKz+ajl5pDx9x38tLC4pdgoYdk2jZFbhVNSCI9y1WtP055tXVK094tbzgB35S3ynfbfXQU/DvWcxDGe6ay3BCRyUrX5AK9a0wrcknr1OoFTnRqXTXahL5ww1grUhBUUgkDOB4DO/s0peF/F2v3BxBasm5xRpz7tOVKYqdKS633imuVLgdbcGxPNzBScDqMaZ9ZuWj0KQhirKebDzZUhQZK0Ob4KdvH2HwOhFtlJg0sF6y9b+0IWAk8TtNCVc4mQGGS3QmVSnj0fdSUto9oB3V9g0EW9dk2g1KQ/3DchqUvnfbICSTknKSOh3O3TXfXKjQ5tamSKdREssOsBtlJwjkcCslzlG242xqGZ9LEouqoLPKX1uBvvTgIKOUN+4K9bOuQIisLd3zzr2cujwnSAY+lMaFd9BrEhiLFXIEl44DCmjlO2SSemB5513zWvVONDNqXPbFKozceXG9EmJRyuyUs83fb5zkb/A6LlrRKgtSEtrSl1AWEuDlUARnceB0K6mKaNOe0NSpQKunDzoSckyJa8FSlAdG09B8NfNoKHNiUKHlsRp1RYUSCwGYcZphA6BtIH/APddc2mQKkyW5kVtzbZWMKT7j1GrPZTG9Nj2Tcy5u9BV5afOftS7iS41Wp0i37hYROgTWlRnUPDIWhQ5SlXmCDjPUaRlZ4OcQbSqCodDprt20EKPor0d9pubHR9Fp1Dikpc5RsFpVuOoGntVaK5SKmWSoraUOZpzHUe32jU1qqzzy+ujAAGOUa608pokGlrls2+g2uIJJKTpzH71iS672Wtt+yKlAdtdll4Gos1dYblyikghAQNkoJA3BVzAYHXRzwMtSZf3EiBeZbKbYt2Wp1Ly/VMyelJCEJT1CW+bmJIGTygeOrvtPdopVqxxYdnpj/5ULbCplSLaXFUxtQ9VLWQcPKBzn6AIPUjGRbOue9rLr7let67KlSZz55n1suc/pG+fyoXlLmT+cCdO2F5kgkRTjCuytu06i6BJCfdHAdeZr0rvziZMtJyHRaNSUVOtT2Hn2e/kJYjxWmwAX31n6IUpIwN1HbI0lxcCZLDbt2Q7ZuSp4BflVe5Jj7a1+PJHbZDTac9EgHA8T11nCZxtv6qV0VW5qmiuhMRcItqjtsLSypxLiggthIKsoGAoEeG3XTCiTY86AxNiuhxh9tLjah4pIyDqSkSdNKU9sMSxCyuE6DuztIBE8d+P22403I92240OU8M+EryR4JeWgn4rjHU1qv2LKeCpPBqnsu/+YtatMJdHtSErZVpPc+2utakkHIH1aj3HImsq32oux7yUkdUp/FP1F2tGG/Trb4rPUXnSEPU6/E9zKhNKOFPxX14LhQM4SorBOPWGqmqcUIdLt9q3uG7rdHtlkqQ1VkpEiXUFAkLcYSr1cFQOZDueY55UnrpVUOsT+WTGccakR2Fo7lmUwh9LKinJKAsHlJ2zjy1XT6hJm3DPlS3lOuBSG+Y+ASgYAA2A3Ow1HuSowo6CmD3bB9TeRlORcbyTA5JnaenKiSFKqVWuZtmgRXVVec53YlOOl+bIUfBUhz1h7k8qR5aqai1Jh1eVDqAKZrDqmn0qWFKC0nBBOTncddPqwLFoVBvO0n2bfr9YnyobVSdqql93Cgc6FEDCR6ytsAE/SB0NcY69HpfCeqMVZq1o9WVV1S0QqOUKdTHQhait5ScnnUrrk+OppgGAKpewRw2xuLhfjk9RsCBJjUk8CfrQ52e3qY52hqs7KqERqTHojcaIw88lLjynXudfdpJyrCWxnGcZGn3cl2xYRk0urW468QshrvAktOJ+isEjr7B015fOSHJ0g1OcrvJryg+t7OFJV1HKRunl2AxjGBrd/APitKv/ALP0qFc01cuu0tblNdkOJKlSk8gUy6o4xzlKsE+JQT46Eu2iP9St0rCnMPw5LYcAIGugIJPnXclUEQWG1wFqfS9zuuh4gOI/MCcbe/XB5VPW3JDdOcQpbwWyS8T3Tfig7esT56Jp1GiNUGmvMJHpDoX3x5s9Dtt4basrltelQKLGfgoUl7nCFnn5ucEE5I8DkeGgMwrF+wulKjp4QDw4jy3oZpNXpFKuF2cKHzxloSltpxYcUyR1UCobk/DTBp1TNaiOyhAfjMAgNKe2Lm25x5aoIFKiw69br8doAvNcz2TzZVuM4PTVnXrwhU51USM36XITsrCsIQfInxPsGqXVA0wtD7M2pT6wEg7QNZE/fb7U0M518SAkqUcADJJ8NcAQRofq12U2n1sUiW09y+r3ryccqM4PTqRjrqV5fsWSA5cLCQSBJ5mvqjLDj5KWkyYmrd+L8ohta4LK0IyUKkZ8fHA/jqprlMeYoct+n0Zl2a2ytcdDLnIhxwJJSlWegJwCfDOo1yy59Ouyj1ZiU4qnuqSypCFepud9uhyDke7Rn0Oo2dyi6eeYIIU2QNY1BEgjoftVN1hiAhLi4OccuI0j9q8bLoiXVD4mVVF9Q5UW4VSFvzWpScLLizzc3kUnPqkZBGMaj9/t7Nehnap4FvcS7UhVi1aey5dUB1KI+Vpa79lSsONKWdsDPeJz0KVAfO1m5nsVcanYgeU/bTLhGe6VLdUfrDWNPUPpiFaEVFDwAynQikC5KQygurVhKdzp2Waw/B4f0iLKSpDqYwKkHqnmJUB8ARqB/wBEnjyxdbEZy3aY+hCg4mR8oNmOSDn184V+zy6db/AHihHhJeXT6e45ygqaZl5wcbgFSQDqwPt8VCsR23RcXbTTVujMASTGpB2H1NL/AL8AHfXWuR1Ph7NNSxez9dVx1J03Kh2iQWV8qknlU67+ruQB+lv7Bp7Uvs/8NacwlDlE9NWBu5JcU4T9Zx9g11Vyj4dax2H9k7+8TnCco/Vp6b1kShKxFlOEfPkH7EpH8NVffBUmW7n58hw/by/w1tuRwP4dORlMx7fZiZJUFMczeCep2I1U0fs68OabELUilrnuFSlF2U6tajkk+BAHXwGqxcR8J9PzR/8AY1+HD4kweMn8UiOHnFeo0m+KdKu25qm5R6fDdaZihSlNhQaKG08idvIAn4nSpllE2K8w8PUfSpKwPJQIP361XenZotubTnZFrPOUqWkEpSVKcZJ/SSSSB7UnbyOsEcQq1elv3hUrSnwzQZMJwsvIUoLeUPBSVDblUCCCnqCN9WNuoVtoasX2cxZ5aLVcQkk5p5wPPgI0oLRKajLchF7nMdamebwVykpyPfjW8uw/Zq0cHK3ddWgJUzWqoDC75GedllsNlwA+BXzgHx5dC/Bjsa2jXOHVDuK/qTcDNWeBek06TOS2wUk+oFJbSFgFOCUlXMMkE62HAoj1JpEamUl2HDhxWksx4rEYIbaQkYSlIHQAaEffzjKgTX1DPnTlUnN8tfnUOp2jSprCjFjtxX8eqpsYST5EaAH6ctDym3GyFIUUqHkR4aZpnyYT6GamyhCFnCJDZygnyPlqWpxpOUlIOeoCc/XpcoBXSlN5hNvdnMjwEb6fbSknWHfk6KlbSih9ZwgpOCPM6h0a0K/Xme/hQ+WOej76uRB9xO5+A0zKvZdLrN0wqgpfJHbz38XGA5jcY8snr7NFYKW0JQhISlIwlKRgAeQGqg3O9ImOyxffUblUIToI49en1rihQzvoNk1G1bulIivekQZxPdsvqQMq32Scfcfr0UtPBSUqSoEEAgjy89cKEpNQQ/UnWmjl5SWfyacpCds5xnJOdB4hZLvsjAKch95KkzI02MggjgRxPSt7YX6GF6g5zsQYiOehkbUnOL3GqJwMtOFbUZDFeuiQkvR2HgQzFa5iA45jfGQQlIIJwdwBrOLvaY7QzKWbjeqK2qW6vDZXRkJhufohZRv8F59uui9jEvHt9yqfdboNOduZqnPJcOE9whaW0o9gIAH7R16AVel29LtSRSq5BpzlF7nkejS0I9HS2noClXqgDAx0xgaf21s3atJZaHhSABx0G2prPrcucTedc73LB4aa8zFAvBzi5H4lcGRetZYjUVcR9yLPU44ER0LQEkrStR2QQtPU7HIycZJbQb8sm6ZjkS27totWkN5K2YUxt1YA6nlBzj26xr2pqq0m97Z4SWkiDSbXYisSWo0TlaiuPSHFBLiuXYpSADnf5yj10NcZeDE3s/v2vcVDvN6TUH3V926lkR3WHmwFc7eFHKN8b+45zq+K4rEnmpGXMEQFHb5VvOoXpaFJuVi36pc9Ih1Z5sutQpEtDbqkAE5CSc4wD9R8tcqPeVp3BR5VWoVzUqoQIiiiRKjSkLbZIGSFqBwnbffw1538U3KjxP7R1MLaG2p9xRKOkJUMIQ49FZyf1QVE+7Vxxvsx3gpRafwupdflVBmrD5ZqchbYYTIUklplvlBPqI5XFbk5KgT80Y9lrxxhYzqCPAkxM/Kt10TiNw+uKrqpVv3pQKjNBP8Am0Sa2txXnhIOVfDOkd2na9Vot1UekxqlKYhegqkrZZdUhK1lwpycEZ2TgZ6b6RfF3s/L4PcPbevKJefps2TJbaWhtsMltwtlwOR1BRJCSnr16H2aJr5uqfetq2HcNXVzzpVuI9Jc6d4tL7ral/tcnN8dAYlowYpH2lxB1Vg4y4nKrw7HgTV3VqHxP4SsUu4UV91qPM5S07FlLdb5innCHG1jB28wQcHfR1dlX4k8RrWtC5LRqBp7chtbL0aPUExOWYlwpUr1lJK07DA9bG+2+4lUofGfisKbSZtvyW4UXHc88UxI6PV5edSl7qPL7/HA31G4xW0mzqlaNqsyS+qDSgovYwFOrfWpawPDJ+wDSsylKimcmnTWs6VLYZeW0HBb+GJOU5pGxg9fSeFash3BSo0li36pcFMVXWoqXZLAfSlZIQCtfLtgdT7t9U79t8KrslO1x+l2tWX4uCueUsvrZCCVJy5uUhOCRvtrOlftd2+u1lV7cRNMQPy1hyRy8xQhtkc2B4khOPjqDQ7Zdt7j/N4dmepcacXqO+8gcvetOtEpUU+YPIrHmDow3qpgokTE1pD2mfDmUsAozlsGePD/ACa2DTKlS6pS0TaRPizIZylL0Z1LiNuu4ONtKzi7UrluKyYknhhcDMhhiWpueumz2215wOVPPzDYHORnJyOo0kLavqrcPLQvSxprbjU2QCywPBh/PdOn2ZR6wPmkeeodat52g9nmgTJCVIXXKm5M7s9O6ba5Gsj4qV+0NQdvc7eUDhr01ihLztN7XaFsIIOUlcGCkhQAAMHc+hrVNvzDFsyh25ftagG45cZKXGVyEB15fhyjPrKGwyOpBxqdHh2zUJDkWnVZDspn/SCNOC3G/eATj4jWULxgS63xAsyjRnyiVIotKituqJ9RS0bKz125s651y25vBzjnSI9OqxlKaVHkofS33RWha+VaFJBOxwoddwdcN0PiRIGk8an/AHGpHv2+ZtBCSomTt5anc1qZx6VSqm1AqTnfsP7MSiMHP5qvb7dWYWeXBO48dR7zaSq0JLuAFsKS6g+RCgP466WJBehNPH6aEqPxGdTcT3bhQNt61hUWXS3OkSPx6UAcD70bvvs8WfcwdC3ZNMaakkHOHmh3To/tIP16OLLmpDEujPHlfjuqUEn6SSev1/eNYH7CnGJmmzp3CSty+RE1wzqOpatu+5fyrI9qgkLSPNKvE62xUYz6pyKrSnyzNb32OOf/APfhvsdRdUph7NG30NCXLyrZ8KiY9QaSfaP7NdxXLekjiDw9YRMkywlVQpYWG3C4kAd80SQDkAZTkHIyM5wFJLtPtT33AYtCtU29ZkBCkp7mpksx9jsXFrwFgeairW1YvERccdxWqU6hxOxW1tn28qv4HUpfEmjcuGYU1xfgnlSP46OTiDJHvUO6mweUXA6UzuNqzzcPZArFU4NW1CjXFDN20lhxl4vlXorzS3FOJZSrBKe7K1BKsYOTsBjA9bXZF4k3FckRzidczLVJihLZS3OcmyFND+rbKhytpPTOdvI608OIMpua09Noq41OWeUrOVLHt8B8PHRlBqUCpxw9AltPoP5itx7x1GrGrtt2Qg0Sza2FyvwHaNNRMdONZtr3Z2ueV2w6Nf1JXSmLWiPQX+TvSlxhEZpCA0G8b57sYOcYO/TRf2heAyuMFHgT6NPjwbgpqVoZVJB7qQ0ogltZAJSQRkKwcZII3yGdJeuyZJcagRYtPjpUUpfknvFqx4hI2A9+oL9AlrHNWrylJHiltSWU/fpa5izxJFvbqVHEwgf+iD/5p6MHtUoWl5wAK1I1J9NB86x7S+yXxgrtVg0+87gh0+jw/US67UVTCy34hhroDt0JSPu04+IfAyVUqjbsGzptKj0enUxqlhMuTyrZS2pR5zgevkKJPjnPnpmu0ewWSRLuAvK8eeYFH7BrrEPhkNvlBv8Av1/hoC4u8RfTkUy2B1dP2RS1/BcDcaLDr5Mkcp0/5UdR3IrcZphEppYbQEA843wMeek9xb4R3DfvEej1qkS4KITbCI8gvLIU2EuFZUAAebIV0yNxoqTR+HL5/JVdpB9kvH36727RoTh5qXcz7avDu5KFfdjXHLvEnE5V2yVD9Lv5SKY3uH4ViLPcLfOWQduXkTQtb/Cy4Kb2lapfcuTCNMdU+6yELJdUXUhISU425d8nPljVc/wvr0ftNvcQqhKp8e32ZHpxkuPhKhhrkCCk9MK8ScY+rTHbo1309QVAuFqa2P6qYgnPx3+/XK7bSN/8Onrfra3aa4+ULUqMoOBC0KyDvspJx0Oi7R0vgocYUhQObWCCeigSP20NK77s3bMsSwc8LLgExKuAMjb+TWbbqiUzix2mTAthAMOQttqTMa3DqWx+VfHswOUHxwD46bvGnhnW7yty36fajURCKatbfcOu90EtqQlKSDjonlxj26sbTsqzeDlNlShOcmVOSnlW+9y96tI3CEIHzU53Pt6nYauWOJtDUgekxZjCz1ASlY+w/wANXpQ0kKS+oBStTWftcMt0svIxFQDjxlQB2EyBPn8+tLp7g9dI442zXW1QnKTTWIKHn+9woGO2EkBGMnJTt79d3FDhXdd4cbqPXKczGVSkNx0PvuPBJZ7twqVlJ3VkHbGfhphucSreQnKETXD5BoD7zqrlX/VaiFMUKlKaJ275z1yPh80fEnXlqtAkpzTJnSr3rPCg0trOSFKCoBkyOG238mrS+6on0NqgxiFypbgKkDqlOds+84+AOhPindzHD7gVc10LcCTTaW4WMnHM6U920B7StSdTaXTVxpS6lUn/AEic5klalZ5c9d/E+3WNO3TxjZlJhcIKJKCy04idWlIOwUBllg+0Z7xQ9qPI6g2VXD2Y8foKNt3F3T5WRE8OQFYqgzplMqceo0+S7GlxnEvMvsqKVtrScpUkjoQQCDr0b7PXafpXEykxrbumSxAvFpAQUqIQ3UsD57XgF+Km/eU5Gw83Nc2nXGXkPMuKbcQoKStJwUkdCD4HTJ9hLog703vLNNyiDoeBr2jFRSpOFYI8jvrsRNaSPVShP6oA15zcNe2BelrxmaVecc3NT2wEJkqc7uY2B5r3Dn7Qz+lrR9t9qXhFX2EFV0fJDxAJYqrK2Sn9oAoP9rSpy2cQdRNY+6tby2VqiRzGv+a0eZLTrRQ4ErSobpUMgjVW5Q6ctwuR3Xoqz/s1dPdnS4j8aOGLqQpHES2SD4/KTQ+9WpSeMvDPOP6Q7Y/ebP8ANqotk7ihO9Wr3kH5Gj8UVSxyrrtQKfLnP467G7aonNzPF99Xm45+GgEcZuGeBniJbH7zZ/m12DjNwyGCeIlr7/8AqbP82udz+mphU7oJ/Y0x2qNQEYCaeyfaok/edd3yVQiMGmxf7GlmONHDIH/tEtf95s/za5DjRwxI24jWv+82f5tSDf6fSrg5H+36Uxl0K33BvTmR+qSP46iOWrb7m6WXWz5odP8AHOgYcaeGON+I1r4/9zZ/m1y/pp4YHb+ka1/3oz/NrxaB+H0rpUDu16UZi2mWT/mdZqEf9Vf4Y18qj1BQKV3RUSjy51fzaCzxp4Yf7xrX/ebP82uJ40cMPDiNa/70Z/m1zuo2B9ahMbIPrRtGoFLjO988XJbg35njkH4ePx1PeXGdH5RppePzkA6Wi+M/DH/eLa/7zZ/m1EkcauGDLJcc4jWwE+fyk0fuOvBuNhVZcUkQlB+RpnZgtnKYsdJ9jafw18uooAwFAAeGs83L2quEFAaWW7mVWHgMhilMLdKv21BKB/a1m/iT2wr0uiO9S7Mi/wCTEBeUqlJc7yYtPsXgBv8AZGf0tXN2zi9hFE21reXB8KMo5nT/ADWlu0F2nKTwvpEigW4+xULweQUoZBC26fkf6R79LxS31OxOB184ajUZ1Xq8mqVOW9LmSnVPPyHlFS3FqOVKUT1JJ10PPOyJC333VuuuKK1rWoqUpROSST1J89cNNGGEtCBvWus7NNsiAZPE1//Z" alt="CoroPinyin" class="w-11 h-11 rounded-xl object-cover shadow-sm border border-emerald-200" />
-          <div class="min-w-0">
+          <div class="min-w-0 sidebar-hide-mini">
             <div class="font-extrabold text-slate-900 text-sm tracking-tight leading-tight flex items-center gap-1.5">
               <span>CoroPinyin</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">2.0</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">2.1</span>
             </div>
             <div class="text-[11px] font-medium text-slate-500 truncate">Chinese Studio AI</div>
           </div>
@@ -823,7 +868,7 @@
       </div>
 
       <!-- Compact Weekly Streak Strip -->
-      <div class="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-100 space-y-1.5">
+      <div class="sidebar-hide-mini p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-100 space-y-1.5">
         <div class="flex items-center justify-between">
           <span class="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-700">
             <svg class="w-3.5 h-3.5 text-amber-500" viewBox="0 0 24 24" fill="currentColor"><path d="M12.7 2.4c.4 3-1.4 5.1-3.1 6.9-1.1 1.2-2.1 2.4-2.1 4.2 0 2.5 2 4.5 4.5 4.5s4.5-2 4.5-4.5c0-1.6-.7-3-1.8-4.1-.2-.2-.5-.1-.6.1-.4 1-.9 1.6-1.5 1.9-.2.1-.5-.1-.4-.3.8-2.4.9-5.8.1-8.4-.1-.4-.5-.5-.6-.3z"/></svg>
@@ -1204,6 +1249,14 @@
                     <div id="hardsubResizeHandle" class="mask-resize-handle" title="Kéo góc để chỉnh cỡ kính mờ">◢</div>
                   </div>
 
+                  <!-- Blind Listening Video Cover (Esc) -->
+                  <div id="videoBlindCover" class="hidden absolute inset-0 z-30 bg-slate-950/95 flex flex-col items-center justify-center text-center p-4 gap-2">
+                    <div class="text-3xl">🙈</div>
+                    <div class="text-sm font-extrabold text-white">Đang ẩn hình video (Luyện nghe mù)</div>
+                    <p class="text-xs text-slate-400">Chống nhìn trộm phụ đề cứng • Âm thanh vẫn phát bình thường</p>
+                    <button id="btnUnhideVideoCover" type="button" class="coro-btn coro-btn-soft px-3.5 py-1.5 text-xs mt-1">👁️ Hiện lại video (Esc)</button>
+                  </div>
+
                   <!-- Linglass Interactive Subtitle + Word Lookup Popup -->
                   <div id="linglassOverlay" class="hidden">
                     <!-- Linglass Style Customizer Popover -->
@@ -1299,6 +1352,21 @@
                 </div>
               </div>
 
+              <!-- Under-Video Live Subtitle Card (Corodomo Pro Style) -->
+              <div id="underVideoSubCard" class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-1.5">
+                  <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+                    <button id="btnToggleUnderSub" type="button" class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800">👁️ Phụ đề: Hiện</button>
+                    <button id="btnToggleUnderVi" type="button" class="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700">🇻🇳 Dịch: Hiện</button>
+                    <button id="btnToggleTradSimp" type="button" class="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 font-hanzi" title="Chuyển nhanh Giản thể / Phồn thể">简/繁</button>
+                    <button id="btnToggleBlindVideo" type="button" class="px-2 py-0.5 rounded-md bg-slate-900 text-amber-300" title="Che màn hình video chống nhìn trộm sub cứng (Esc)">🙈 Ẩn video (Esc)</button>
+                  </div>
+                  <span class="text-[10px] text-slate-400 font-semibold">Bấm từng chữ để tra nghĩa &amp; lưu Sổ từ</span>
+                </div>
+                <div id="underVideoLiveWords" class="flex flex-wrap items-end justify-center gap-1.5 py-0.5"></div>
+                <div id="underVideoLiveVi" class="text-xs font-semibold text-center text-slate-600"></div>
+              </div>
+
               <!-- Error 153 / file:// Notice Banner (auto-shown if opened via file:// or YouTube returns 153) -->
               <div id="ytError153Banner" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-950 space-y-1.5">
                 <div class="font-extrabold text-amber-900">⚠️ Vì sao YouTube báo "Lỗi 153" khi mở file HTML trực tiếp?</div>
@@ -1388,35 +1456,55 @@
             </div>
           </div>
 
+          <!-- Draggable Split-Pane Resizer (Desktop) -->
+          <div id="studioSplitResizer" title="Kéo sang trái / phải để chỉnh độ rộng Video &amp; Khung luyện tập">⋮</div>
+
           <!-- Right Column: Active Learning Panel -->
           <div class="space-y-4 min-w-0">
 
-            <!-- STUDIO TAB 1: DICTATION (CHÉP PINYIN KHÔNG DẤU) -->
-            <div id="studio-panel-dictation" class="coro-card p-4 md:p-5 space-y-4">
+            <!-- STUDIO TAB 1: DICTATION (CHÉP PINYIN KHÔNG DẤU & HÁN TỰ REAL-TIME) -->
+            <div id="studio-panel-dictation" class="coro-card p-4 md:p-5 space-y-3.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
-                  <button id="btnModeDictListen" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-xs transition">🎧 Nghe Video → Pinyin</button>
-                  <button id="btnModeDictReflex" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 transition">⚡ Phản Xạ (Việt → Trung)</button>
+                <div class="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-xl">
+                  <button id="btnModeDictListen" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-xs transition">✍️ Chép chính tả</button>
+                  <button id="btnModeDictFill" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 transition">🧩 Điền từ</button>
+                  <button id="btnModeDictReflex" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 transition">⚡ Phản Xạ</button>
                 </div>
-                <div class="flex items-center gap-2 text-xs">
-                  <button id="btnToggleViHint" type="button" class="coro-btn coro-btn-outline px-2.5 py-1.5 text-xs">👁️ Hiện nghĩa Việt</button>
-                  <button id="btnHintNextSyllable" type="button" class="coro-btn coro-btn-soft px-2.5 py-1.5 text-xs">💡 Gợi ý (Tab)</button>
+                <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                  <button id="btnToggleEasyTiles" type="button" class="coro-btn coro-btn-outline px-2.5 py-1.5 text-xs" title="Bật ghép thẻ từ xáo trộn cho người mới">🧩 Chế độ dễ</button>
+                  <label class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 text-[11px] font-bold text-slate-700" title="Gộp nhiều câu ngắn thành 1 lượt chép">
+                    <span>Số câu:</span>
+                    <select id="dictBatchSizeSelect" class="bg-transparent font-mono font-extrabold text-emerald-700 focus:outline-none">
+                      <option value="1" selected>1</option>
+                      <option value="2">2</option>
+                      <option value="3">3</option>
+                      <option value="4">4</option>
+                      <option value="5">5</option>
+                    </select>
+                  </label>
                 </div>
               </div>
 
-              <!-- Prompt Box (Shows Vietnamese in Reflex mode or when Hint toggled) -->
-              <div id="dictationPromptBox" class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-1.5">
-                <div class="flex items-center justify-between gap-2 text-xs text-emerald-800 font-bold">
-                  <span id="dictationPromptLabel">🎧 Nghe câu hiện tại rồi gõ Pinyin KHÔNG DẤU</span>
-                  <span id="dictationTimeBadge" class="font-mono bg-white px-2.5 py-0.5 rounded-lg border border-emerald-200 whitespace-nowrap shrink-0 text-[11px]">0:00 – 0:05</span>
+              <!-- Prompt Box + 4 Quick Assist Buttons -->
+              <div id="dictationPromptBox" class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-800 font-bold">
+                  <span id="dictationPromptLabel">🎧 Nghe câu hiện tại rồi gõ Pinyin KHÔNG DẤU hoặc Hán tự (sáng xanh tức thì)</span>
+                  <div class="flex items-center gap-1">
+                    <button id="btnAssistReveal" type="button" class="px-2 py-0.5 rounded-md bg-white border border-emerald-200 text-[11px] font-bold hover:bg-emerald-100" title="Mở đáp án">💡</button>
+                    <button id="btnAssistSpeak" type="button" class="px-2 py-0.5 rounded-md bg-white border border-emerald-200 text-[11px] font-bold hover:bg-emerald-100" title="Phát lại câu">🔊</button>
+                    <button id="btnToggleViHint" type="button" class="px-2 py-0.5 rounded-md bg-white border border-emerald-200 text-[11px] font-bold hover:bg-emerald-100" title="Bật/tắt nghĩa Việt làm điểm tựa">文A</button>
+                    <button id="btnHintNextSyllable" type="button" class="px-2 py-0.5 rounded-md bg-white border border-emerald-200 text-[11px] font-bold hover:bg-emerald-100" title="Gợi ý 1 âm tiết (Tab)">T</button>
+                    <span id="dictationTimeBadge" class="font-mono bg-white px-2 py-0.5 rounded-md border border-emerald-200 whitespace-nowrap shrink-0 text-[11px]">0:00 – 0:05</span>
+                  </div>
                 </div>
                 <div id="dictationViHintText" class="text-sm font-semibold text-slate-800 hidden"></div>
-                <div id="dictationSyllableDots" class="flex flex-wrap gap-1.5 pt-1"></div>
+                <div id="dictationSyllableDots" class="flex flex-wrap gap-1.5 pt-0.5"></div>
               </div>
 
-              <!-- Pinyin Input Form -->
+              <!-- Pinyin / Hanzi Input Form -->
               <div class="space-y-2.5">
-                <textarea id="pinyinInput" rows="1" autocomplete="off" spellcheck="false" placeholder="Gõ Pinyin không dấu (VD: da jia hao hoặc dajiahao) — Enter để chấm..." class="w-full px-4 py-3 rounded-xl border border-slate-300 font-mono text-base font-semibold leading-snug resize-none overflow-hidden focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition" style="min-height:48px;max-height:112px;"></textarea>
+                <textarea id="pinyinInput" rows="1" autocomplete="off" spellcheck="false" placeholder="Gõ Pinyin không dấu (VD: zao shang qi dian) hoặc chữ Hán (早上7点) — tự động sáng xanh từng chữ..." class="w-full px-4 py-3 rounded-xl border border-slate-300 font-mono text-base font-semibold leading-snug resize-none overflow-hidden focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition" style="min-height:48px;max-height:112px;"></textarea>
+                <div id="dictationWordTiles" class="hidden flex flex-wrap gap-1.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200"></div>
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <div class="flex items-center gap-2">
                     <button id="btnPrevSentence" type="button" class="coro-btn coro-btn-outline px-3 py-2 text-xs">
@@ -1433,7 +1521,13 @@
                     <button id="btnCheckPinyin" type="button" class="coro-btn coro-btn-primary px-5 py-2 text-xs sm:text-sm">✅ Chấm điểm (Enter)</button>
                   </div>
                 </div>
-                <div class="text-[11px] text-slate-400">Phím tắt: <b>↑</b> Phát lại câu • <b>← / →</b> Chuyển câu • <b>Tab</b> Gợi ý 1 âm tiết • <b>Enter</b> Chấm điểm / Sang câu tiếp</div>
+                <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+                  <span>Phím tắt: <b>Shift+Space</b> Phát/Dừng • <b>↑ / Alt+R</b> Nghe lại • <b>← / →</b> Chuyển câu • <b>Tab</b> Gợi ý • <b>Esc</b> Ẩn video</span>
+                  <label class="inline-flex items-center gap-1 cursor-pointer text-slate-500 font-semibold">
+                    <input id="chkCoroShortcuts" type="checkbox" checked class="w-3 h-3 accent-emerald-600" />
+                    Bật phím tắt
+                  </label>
+                </div>
               </div>
 
               <!-- Grading Result Box -->
@@ -4119,6 +4213,7 @@ ${errors.join(' | ')}`);
         }
         btnPrem?.classList.add('hidden');
         qUpgradeLink?.classList.add('hidden');
+        document.getElementById('quotaLockedBanner')?.classList.add('hidden');
         if (qBanner) qBanner.innerHTML = `<span class="badge-pro-gold mr-1">PRO</span> <span class="text-emerald-700 font-semibold">Học vô hạn video &amp; mở khóa AI Studio (${escapeHtml(expText)})</span>`;
       } else {
         if (planEl) {
@@ -5039,6 +5134,58 @@ ${errors.join(' | ')}`);
       const inputEl = document.getElementById('pinyinInput');
       inputEl.value = '';
       inputEl.style.height = 'auto';
+      inputEl.classList.remove('border-emerald-500', 'ring-2', 'ring-emerald-500/25', 'bg-emerald-50/40');
+      const chkBtn = document.getElementById('btnCheckPinyin');
+      if (chkBtn) chkBtn.textContent = '✅ Chấm điểm (Enter)';
+
+      const batchCount = Math.max(1, Math.min(5, Number(state.dictBatchSize) || 1));
+      const batchSents = state.currentVideo.sentences.slice(state.currentSentenceIdx, state.currentSentenceIdx + batchCount);
+      const batchHz = batchSents.map(s => s.hz).join(' ');
+      const batchChars = batchCount > 1 ? analyzeChineseSentence(batchHz) : chars;
+      state._activeDictChars = batchChars;
+      state._activeDictBlankSet = state.dictMode === 'fill'
+        ? (window.SentencePlaybackController?.buildFillInBlankSlots?.(batchChars, state.currentSentenceIdx + 17) || new Set())
+        : null;
+
+      if (state.dictMode === 'fill' && state._activeDictBlankSet) {
+        document.getElementById('dictationPromptLabel').textContent = '🧩 ĐIỀN TỪ CÒN THIẾU: Nghe và gõ Pinyin hoặc chữ Hán';
+        document.getElementById('dictationSyllableDots').innerHTML = batchChars.map((c, i) => {
+          const isBlank = state._activeDictBlankSet.has(i);
+          return isBlank
+            ? `<span class="px-2 py-0.5 rounded-md bg-white border border-dashed border-emerald-300 text-[11px] font-bold text-slate-400" data-slot="${i}">___</span>`
+            : `<span class="px-2 py-0.5 rounded-md bg-emerald-100 border border-emerald-300 text-[11px] font-extrabold text-emerald-900" data-slot="${i}">${escapeHtml(c.hanzi)}</span>`;
+        }).join('');
+      } else {
+        document.getElementById('dictationSyllableDots').innerHTML = batchChars.map((_, i) =>
+          `<span class="px-2 py-0.5 rounded-md bg-white border border-dashed border-emerald-200 text-[11px] font-bold text-slate-400" data-slot="${i}">___</span>`
+        ).join('');
+      }
+
+      const tilesBox = document.getElementById('dictationWordTiles');
+      if (tilesBox) {
+        if (state.easyTilesMode && window.SentencePlaybackController?.buildShuffledWordTiles) {
+          const tiles = window.SentencePlaybackController.buildShuffledWordTiles(batchChars, state.currentSentenceIdx + 31);
+          tilesBox.classList.remove('hidden');
+          tilesBox.innerHTML = tiles.map(t =>
+            `<button type="button" class="easy-tile-btn px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50 text-xs font-bold text-slate-800 transition" data-py="${escapeHtml(t.py)}"><span class="font-hanzi">${escapeHtml(t.hz)}</span> <span class="font-mono text-[10px] text-slate-400">${escapeHtml(t.py)}</span></button>`
+          ).join('');
+          tilesBox.querySelectorAll('.easy-tile-btn').forEach(tb => {
+            tb.addEventListener('click', () => {
+              const cur = inputEl.value.trim();
+              inputEl.value = (cur ? cur + ' ' : '') + tb.dataset.py + ' ';
+              tb.classList.add('opacity-40');
+              tb.disabled = true;
+              inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+              inputEl.focus();
+            });
+          });
+        } else {
+          tilesBox.classList.add('hidden');
+          tilesBox.innerHTML = '';
+        }
+      }
+
+      if (typeof updateUnderVideoLiveSub === 'function') updateUnderVideoLiveSub();
       document.getElementById('dictationResultBox').classList.add('hidden');
       document.getElementById('aiGrammarExplainBox').classList.add('hidden');
 
@@ -5446,14 +5593,26 @@ ${errors.join(' | ')}`);
       if (!state.currentVideo) return;
       const sent = state.currentVideo.sentences[state.currentSentenceIdx];
       if (!sent) return;
-      const chars = analyzeChineseSentence(sent.hz);
+      const chars = Array.isArray(state._activeDictChars) && state._activeDictChars.length
+        ? state._activeDictChars
+        : analyzeChineseSentence(sent.hz);
       const rawInput = document.getElementById('pinyinInput').value.trim();
-      const userTokens = revealOnly ? [] : splitUserPinyinInput(rawInput, chars);
+      let userTokens = [];
+      let realtimeFlags = null;
+      if (!revealOnly) {
+        if (/[\u4e00-\u9fff]/.test(rawInput) && window.SentencePlaybackController?.evaluateRealtimeDictation) {
+          const ev = window.SentencePlaybackController.evaluateRealtimeDictation(rawInput, chars);
+          realtimeFlags = ev.matchedFlags;
+          userTokens = chars.map((c, i) => (realtimeFlags[i] ? c.pinyinBase : ''));
+        } else {
+          userTokens = splitUserPinyinInput(rawInput, chars);
+        }
+      }
 
       let correctCount = 0;
       const diffHtml = chars.map((c, idx) => {
         const typed = (userTokens[idx] || '').trim();
-        const isOk = !revealOnly && c.alts.includes(typed);
+        const isOk = !revealOnly && (realtimeFlags ? !!realtimeFlags[idx] : c.alts.includes(typed));
         if (isOk) correctCount++;
         const isSaved = state.vocab.some(v => v.hz === c.hanzi);
         return `
@@ -6393,6 +6552,9 @@ ${errors.join(' | ')}`);
       ['home', 'studio', 'vocab', 'router'].forEach(v => {
         document.getElementById(`view-${v}`)?.classList.toggle('hidden', v !== viewName);
       });
+      if (window.innerWidth >= 1024) {
+        document.body.classList.toggle('sidebar-icon-only', viewName === 'studio');
+      }
       let activeNavBtn = null;
       document.querySelectorAll('.nav-item').forEach(btn => {
         const isActive = btn.dataset.view === viewName;
@@ -6724,19 +6886,39 @@ ${errors.join(' | ')}`);
         updateABLoopUI();
       });
 
-      // Dictation Controls
-      document.getElementById('btnModeDictListen').addEventListener('click', () => {
-        state.dictMode = 'listen';
-        document.getElementById('btnModeDictListen').className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-xs transition';
-        document.getElementById('btnModeDictReflex').className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 transition';
+      // Dictation Controls (3 Sub-Modes + Word Tiles + Batch Size + Real-Time Evaluation)
+      const setDictModeUI = (mode) => {
+        state.dictMode = mode;
+        const map = {
+          listen: document.getElementById('btnModeDictListen'),
+          fill: document.getElementById('btnModeDictFill'),
+          reflex: document.getElementById('btnModeDictReflex'),
+        };
+        Object.entries(map).forEach(([k, btn]) => {
+          if (!btn) return;
+          btn.className = k === mode
+            ? 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-xs transition'
+            : 'px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 transition';
+        });
+        renderCurrentSentenceWorkspace();
+      };
+      document.getElementById('btnModeDictListen')?.addEventListener('click', () => setDictModeUI('listen'));
+      document.getElementById('btnModeDictFill')?.addEventListener('click', () => setDictModeUI('fill'));
+      document.getElementById('btnModeDictReflex')?.addEventListener('click', () => setDictModeUI('reflex'));
+
+      document.getElementById('btnToggleEasyTiles')?.addEventListener('click', (e) => {
+        state.easyTilesMode = !state.easyTilesMode;
+        e.currentTarget.className = state.easyTilesMode
+          ? 'coro-btn coro-btn-soft px-2.5 py-1.5 text-xs'
+          : 'coro-btn coro-btn-outline px-2.5 py-1.5 text-xs';
         renderCurrentSentenceWorkspace();
       });
-      document.getElementById('btnModeDictReflex').addEventListener('click', () => {
-        state.dictMode = 'reflex';
-        document.getElementById('btnModeDictReflex').className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-xs transition';
-        document.getElementById('btnModeDictListen').className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 transition';
+      document.getElementById('dictBatchSizeSelect')?.addEventListener('change', (e) => {
+        state.dictBatchSize = Math.max(1, Math.min(5, Number(e.target.value) || 1));
         renderCurrentSentenceWorkspace();
       });
+      document.getElementById('btnAssistReveal')?.addEventListener('click', () => gradeDictation(true));
+      document.getElementById('btnAssistSpeak')?.addEventListener('click', playCurrentClip);
       document.getElementById('btnToggleViHint').addEventListener('click', () => {
         state.showViHint = !state.showViHint;
         document.getElementById('dictationViHintText').classList.toggle('hidden', !state.showViHint);
@@ -6759,22 +6941,78 @@ ${errors.join(' | ')}`);
       document.getElementById('btnPrevSentence').addEventListener('click', () => goRelativeSentence(-1));
       document.getElementById('btnNextSentence').addEventListener('click', () => goRelativeSentence(1));
 
-      // Auto-grow Pinyin textarea (1-3 lines)
+      // Auto-grow Pinyin textarea (1-3 lines) + Real-Time Syllable/Hanzi Lighting
       const autoGrowPinyinInput = () => {
         const el = document.getElementById('pinyinInput');
         if (!el) return;
         el.style.height = 'auto';
         el.style.height = Math.min(112, Math.max(48, el.scrollHeight)) + 'px';
       };
-      document.getElementById('pinyinInput')?.addEventListener('input', autoGrowPinyinInput);
+
+      const runRealtimeDictationCheck = () => {
+        const el = document.getElementById('pinyinInput');
+        const dotsEl = document.getElementById('dictationSyllableDots');
+        const chkBtn = document.getElementById('btnCheckPinyin');
+        if (!el || !dotsEl || !state.currentVideo) return;
+        const sent = state.currentVideo.sentences[state.currentSentenceIdx];
+        if (!sent) return;
+        const chars = Array.isArray(state._activeDictChars) && state._activeDictChars.length
+          ? state._activeDictChars
+          : analyzeChineseSentence(sent.hz);
+        if (!chars.length || !window.SentencePlaybackController?.evaluateRealtimeDictation) return;
+
+        const res = window.SentencePlaybackController.evaluateRealtimeDictation(el.value, chars);
+        const slots = dotsEl.querySelectorAll('[data-slot]');
+        const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        slots.forEach((slotEl, i) => {
+          const ok = !!res.matchedFlags[i];
+          const wasOk = slotEl.dataset.rtOk === '1';
+          const isAnchor = state.dictMode === 'fill' && state._activeDictBlankSet && !state._activeDictBlankSet.has(i);
+          if (ok) {
+            slotEl.dataset.rtOk = '1';
+            slotEl.className = 'px-2 py-0.5 rounded-md bg-emerald-500 text-white border border-emerald-600 text-[11px] font-extrabold shadow-xs transition';
+            slotEl.textContent = chars[i]?.hanzi || '✓';
+            if (!wasOk && !reducedMotion && typeof window.gsap !== 'undefined') {
+              window.gsap.fromTo(slotEl, { scale: 1.12 }, { scale: 1, duration: 0.18, ease: 'power2.out', clearProps: 'transform' });
+            }
+          } else {
+            slotEl.dataset.rtOk = '0';
+            if (isAnchor) {
+              slotEl.className = 'px-2 py-0.5 rounded-md bg-emerald-100 border border-emerald-300 text-[11px] font-extrabold text-emerald-900';
+              slotEl.textContent = chars[i]?.hanzi || '___';
+            } else {
+              slotEl.className = 'px-2 py-0.5 rounded-md bg-white border border-dashed border-emerald-200 text-[11px] font-bold text-slate-400';
+              slotEl.textContent = '___';
+            }
+          }
+        });
+
+        if (res.isComplete) {
+          el.classList.add('border-emerald-500', 'ring-2', 'ring-emerald-500/25', 'bg-emerald-50/40');
+          if (chkBtn) chkBtn.textContent = '🎉 Chính xác! Làm tốt lắm (Enter)';
+        } else {
+          el.classList.remove('border-emerald-500', 'ring-2', 'ring-emerald-500/25', 'bg-emerald-50/40');
+          if (chkBtn) chkBtn.textContent = '✅ Chấm điểm (Enter)';
+        }
+      };
+
+      document.getElementById('pinyinInput')?.addEventListener('input', () => {
+        autoGrowPinyinInput();
+        runRealtimeDictationCheck();
+      });
 
       // Keyboard Shortcuts in Dictation Input
       document.getElementById('pinyinInput').addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
           e.preventDefault();
           const resVisible = !document.getElementById('dictationResultBox').classList.contains('hidden');
+          const chkText = document.getElementById('btnCheckPinyin')?.textContent || '';
           if (resVisible && document.getElementById('dictationScoreBanner').textContent.includes('100%')) {
             goRelativeSentence(1);
+          } else if (chkText.includes('Chính xác')) {
+            gradeDictation(false);
+            setTimeout(() => goRelativeSentence(1), 260);
           } else {
             gradeDictation(false);
           }
@@ -7012,12 +7250,13 @@ ${errors.join(' | ')}`);
       document.getElementById('btnToggleSidebarStudio')?.addEventListener('click', () => setSidebarCollapsed(!state.sidebarCollapsed));
       document.getElementById('btnToggleSidebarHome')?.addEventListener('click', () => setSidebarCollapsed(!state.sidebarCollapsed));
 
-      // Video Resize buttons & slider
+      // Video Resize buttons, slider & Draggable Split-Pane Resizer
       function applyVideoColWidth(pct) {
-        const clamped = Math.max(30, Math.min(72, Number(pct) || 44));
+        const clamped = Math.max(32, Math.min(68, Number(pct) || 46));
         state.videoColPct = clamped;
         const grid = document.getElementById('studioSplitGrid');
         if (grid) grid.style.setProperty('--video-col-pct', clamped + '%');
+        try { localStorage.setItem('coropinyin_video_col_pct', String(clamped)); } catch {}
         const slider = document.getElementById('videoSizeSlider');
         if (slider) slider.value = String(clamped);
         document.querySelectorAll('.vid-size-btn').forEach(b => {
@@ -7027,6 +7266,101 @@ ${errors.join(' | ')}`);
             : 'vid-size-btn px-2 py-1 rounded-lg border border-slate-200 font-bold text-slate-600 hover:bg-slate-50';
         });
       }
+      try {
+        const savedPct = Number(localStorage.getItem('coropinyin_video_col_pct'));
+        if (savedPct >= 32 && savedPct <= 68) applyVideoColWidth(savedPct);
+      } catch {}
+      const splitHandle = document.getElementById('studioSplitResizer');
+      if (splitHandle) {
+        let draggingSplit = false;
+        splitHandle.addEventListener('pointerdown', (e) => {
+          draggingSplit = true;
+          splitHandle.classList.add('dragging');
+          splitHandle.setPointerCapture?.(e.pointerId);
+        });
+        window.addEventListener('pointermove', (e) => {
+          if (!draggingSplit) return;
+          const grid = document.getElementById('studioSplitGrid');
+          if (!grid) return;
+          const rect = grid.getBoundingClientRect();
+          if (rect.width > 200) {
+            const pct = ((e.clientX - rect.left) / rect.width) * 100;
+            applyVideoColWidth(Math.round(pct));
+          }
+        });
+        window.addEventListener('pointerup', () => {
+          if (!draggingSplit) return;
+          draggingSplit = false;
+          splitHandle.classList.remove('dragging');
+        });
+      }
+
+      // Under-Video Live Subtitle Bar & Blind Video Cover (Esc)
+      let showUnderSub = true;
+      let showUnderVi = true;
+      let tradMode = false;
+      let blindVideoOn = false;
+      const SIMP_TO_TRAD_QUICK = { '这':'這','个':'個','们':'們','来':'來','说':'說','时':'時','间':'間','学':'學','习':'習','点':'點','钟':'鐘','觉':'覺','见':'見','现':'現','实':'實','开':'開','关':'關','门':'門','问':'問','题':'題','样':'樣','经':'經','过':'過','对':'對','欢':'歡','乐':'樂','国':'國','语':'語','听':'聽','写':'寫','读':'讀','认':'認','识':'識','请':'請','谢':'謝','没':'沒','有':'有','吗':'嗎','呢':'呢','吧':'吧','会':'會','能':'能','要':'要','想':'想','做':'做','为':'為','什':'什','么':'麼','还':'還','给':'給','让':'讓','把':'把','被':'被','从':'從','到':'到','里':'裡','后':'後','面':'面','边':'邊','点':'點','两':'兩','万':'萬','亿':'億','几':'幾','体':'體','动':'動','画':'畫','电':'電','脑':'腦','视':'視','频':'頻','网':'網','络':'絡','机':'機','车':'車','飞':'飛','铁':'鐵','买':'買','卖':'賣','钱':'錢','块':'塊','吃':'吃','饭':'飯','喝':'喝','茶':'茶','水':'水','菜':'菜','肉':'肉','鱼':'魚','鸡':'雞','蛋':'蛋','热':'熱','冷':'冷','风':'風','气':'氣','晴':'晴','阴':'陰','雨':'雨','雪':'雪','红':'紅','蓝':'藍','绿':'綠','黄':'黃','黑':'黑','白':'白','长':'長','短':'短','高':'高','低':'低','远':'遠','近':'近','快':'快','慢':'慢','早':'早','晚':'晚','难':'難','易':'易','错':'錯','真':'真','假':'假','总':'總','常':'常','经':'經','常':'常','特':'特','别':'別','非':'非','简':'簡','单':'單','整':'整','理':'理','头':'頭','发':'發','脸':'臉','眼':'眼','睛':'睛','耳':'耳','朵':'朵','嘴':'嘴','手':'手','脚':'腳','心':'心','情':'情','爱':'愛','喜':'喜','欢':'歡','兴':'興','趣':'趣','意':'意','思':'思','希':'希','望':'望','准':'準','备':'備','决':'決','定':'定','选':'選','择':'擇','变':'變','化':'化','发':'發','展':'展','环':'環','境':'境','健':'健','康':'康','休':'休','息':'息','睡':'睡','觉':'覺','起':'起','床':'床' };
+      function toDisplayHanzi(str) {
+        if (!tradMode) return str;
+        return Array.from(String(str || '')).map(ch => SIMP_TO_TRAD_QUICK[ch] || ch).join('');
+      }
+      function updateUnderVideoLiveSub() {
+        const wordsEl = document.getElementById('underVideoLiveWords');
+        const viEl = document.getElementById('underVideoLiveVi');
+        if (!wordsEl || !viEl || !state.currentVideo) return;
+        const sent = state.currentVideo.sentences[state.currentSentenceIdx];
+        if (!sent) return;
+        wordsEl.classList.toggle('hidden', !showUnderSub);
+        viEl.classList.toggle('hidden', !showUnderVi);
+        if (showUnderSub) {
+          const chars = analyzeChineseSentence(sent.hz);
+          const tokens = segmentSentenceForLinglass(sent.hz, chars);
+          wordsEl.innerHTML = tokens.map((t, i) => `
+            <button type="button" class="uv-word-btn inline-flex flex-col items-center px-1.5 py-0.5 rounded-lg hover:bg-emerald-100 transition cursor-pointer" data-hz="${escapeHtml(t.hz)}" data-py="${escapeHtml(t.py)}" data-vi="${escapeHtml(t.vi || '')}">
+              <span class="font-mono text-[10px] font-semibold text-slate-500 leading-none">${escapeHtml(t.py)}</span>
+              <span class="font-hanzi text-lg font-black text-slate-900 border-b-2 border-emerald-400/70 leading-snug">${escapeHtml(toDisplayHanzi(t.hz))}</span>
+            </button>
+          `).join('');
+          wordsEl.querySelectorAll('.uv-word-btn').forEach(b => {
+            b.addEventListener('click', async () => {
+              const hz = b.dataset.hz;
+              speakChineseTts(hz, 0.85);
+              let vi = b.dataset.vi || CHAR_VI_DICT[hz] || '';
+              if (!vi) vi = await googleTranslateFree(hz);
+              const saved = toggleSaveVocab({ hz, py: b.dataset.py, boi: '', vi });
+              showToast(`${saved ? '⭐ Đã lưu' : '📖'} ${hz} (${b.dataset.py}): ${vi || '—'}`, 'info');
+            });
+          });
+        }
+        if (showUnderVi) {
+          viEl.textContent = sent.vi || guessLocalVietnamese(sent.hz) || '';
+        }
+      }
+      window.updateUnderVideoLiveSub = updateUnderVideoLiveSub;
+      const toggleBlindVideoCover = (force) => {
+        blindVideoOn = typeof force === 'boolean' ? force : !blindVideoOn;
+        document.getElementById('videoBlindCover')?.classList.toggle('hidden', !blindVideoOn);
+        const btn = document.getElementById('btnToggleBlindVideo');
+        if (btn) btn.textContent = blindVideoOn ? '👁️ Hiện video (Esc)' : '🙈 Ẩn video (Esc)';
+      };
+      document.getElementById('btnToggleUnderSub')?.addEventListener('click', (e) => {
+        showUnderSub = !showUnderSub;
+        e.currentTarget.textContent = showUnderSub ? '👁️ Phụ đề: Hiện' : '👁️ Phụ đề: Ẩn';
+        updateUnderVideoLiveSub();
+      });
+      document.getElementById('btnToggleUnderVi')?.addEventListener('click', (e) => {
+        showUnderVi = !showUnderVi;
+        e.currentTarget.textContent = showUnderVi ? '🇻🇳 Dịch: Hiện' : '🇻🇳 Dịch: Ẩn';
+        updateUnderVideoLiveSub();
+      });
+      document.getElementById('btnToggleTradSimp')?.addEventListener('click', (e) => {
+        tradMode = !tradMode;
+        e.currentTarget.textContent = tradMode ? '繁體 (Phồn)' : '简/繁';
+        updateUnderVideoLiveSub();
+      });
+      document.getElementById('btnToggleBlindVideo')?.addEventListener('click', () => toggleBlindVideoCover());
+      document.getElementById('btnUnhideVideoCover')?.addEventListener('click', () => toggleBlindVideoCover(false));
       document.querySelectorAll('.vid-size-btn').forEach(b => {
         b.addEventListener('click', () => applyVideoColWidth(Number(b.dataset.pct)));
       });
@@ -7212,9 +7546,48 @@ ${errors.join(' | ')}`);
         }
       });
 
-      // Global ArrowLeft / ArrowRight / ArrowUp when not editing other text inputs
+      // Corodomo Global Keyboard Shortcuts (with toggle)
       document.addEventListener('keydown', (e) => {
         if (state.activeView !== 'studio' || !state.currentVideo) return;
+        const shortcutsOn = document.getElementById('chkCoroShortcuts')?.checked !== false;
+        if (!shortcutsOn) return;
+
+        if (e.key === 'Escape') {
+          if (state.cinemaMode) { exitCinemaMode(); return; }
+          e.preventDefault();
+          toggleBlindVideoCover();
+          return;
+        }
+        if (e.shiftKey && e.code === 'Space') {
+          e.preventDefault();
+          const st = playbackCtrl?.getState?.();
+          if (st === 'SEEKING' || st === 'PLAYING_SEGMENT') pauseMedia();
+          else playCurrentClip();
+          return;
+        }
+        if (e.altKey && (e.key === 'r' || e.key === 'R')) {
+          e.preventDefault();
+          playCurrentClip();
+          return;
+        }
+        if (e.altKey && (e.key === 'h' || e.key === 'H')) {
+          e.preventDefault();
+          document.getElementById('btnHintNextSyllable')?.click();
+          return;
+        }
+        if (e.shiftKey && e.key === 'ArrowRight') {
+          e.preventDefault();
+          goRelativeSentence(1);
+          if (state.cinemaMode) syncCinemaHeaderAndInput();
+          return;
+        }
+        if (e.shiftKey && e.key === 'ArrowLeft') {
+          e.preventDefault();
+          goRelativeSentence(-1);
+          if (state.cinemaMode) syncCinemaHeaderAndInput();
+          return;
+        }
+
         const tag = (document.activeElement?.tagName || '').toLowerCase();
         const aid = document.activeElement?.id || '';
         if (aid === 'pinyinInput' || aid === 'cinemaPinyinInput') return;
