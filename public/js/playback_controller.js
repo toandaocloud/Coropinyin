@@ -109,15 +109,23 @@
     const gapToNext = nextSeg ? ((Number(nextSeg.start) || 0) - segEnd) : 1.5;
 
     let stopAt;
-    if (gapToNext > 0.20) {
-      const adaptiveTail = Math.min(0.75, Math.max(0.35, gapToNext * 0.55));
+    const acousticCut = Number(seg.cut);
+    if (Number.isFinite(acousticCut) && acousticCut > segStart) {
+      // Curated library: cut point measured on the real audio (start of the pause after the last syllable).
+      // userTailPadding keeps working as a relative nudge around the default +0.35s.
+      stopAt = Math.max(segEnd - 0.05, acousticCut + (userTailPadding - 0.35)) + syncOffset;
+      if (nextStart !== null && nextStart > startAt + 0.25) {
+        stopAt = Math.min(stopAt, nextStart - 0.03);
+      }
+    } else if (gapToNext > 0.20) {
+      const adaptiveTail = Math.min(0.75, Math.max(0.35, gapToNext * 0.60));
       const effectiveTail = Math.max(adaptiveTail, userTailPadding);
       stopAt = segEnd + syncOffset + effectiveTail;
       if (nextStart !== null && nextStart > startAt + 0.25) {
         stopAt = Math.min(stopAt, nextStart - 0.03);
       }
     } else {
-      const tightEnd = segEnd + syncOffset + Math.min(0.25, Math.max(0.08, userTailPadding * 0.65));
+      const tightEnd = segEnd + syncOffset + 0.20;
       stopAt = nextStart !== null && nextStart > startAt + 0.25
         ? Math.max(segEnd + syncOffset, Math.min(tightEnd, nextStart - 0.03))
         : tightEnd;

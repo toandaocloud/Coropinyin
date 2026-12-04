@@ -323,10 +323,10 @@ function customBackendBases() {
     .filter(s => s.startsWith('https://') || s.startsWith('http://'));
 }
 
-async function tryCustomBackend(videoId, base) {
+async function tryCustomBackend(videoId, base, timeoutMs = 7500) {
   const r = await fetch(`${base}/extract?videoId=${encodeURIComponent(videoId)}`, {
     method: 'GET',
-    signal: AbortSignal.timeout(7500),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!r.ok) throw new Error('custom backend status ' + r.status);
   const d = await r.json();
@@ -420,8 +420,10 @@ async function tryPiped(videoId, host) {
   throw new Error('piped: not zh');
 }
 
-async function trySupadataZeroWaste(videoId, extraKey = '', allowGenerate = true) {
+async function trySupadataZeroWaste(videoId, extraKey = '', allowGenerate = true, dbg = null) {
   const rawKeys = [extraKey, ...(process.env.SUPADATA_API_KEY || '').split(',')].map(k => k.trim()).filter(Boolean);
+  const note = (step, status) => { if (dbg) dbg.push({ source: 'supadata', step, status }); };
+  if (!rawKeys.length) note('keys', 'missing');
   const parseSupa = (d) => {
     const list = Array.isArray(d?.content) ? d.content : [];
     return normalizeSentences(
@@ -469,6 +471,7 @@ async function trySupadataZeroWaste(videoId, extraKey = '', allowGenerate = true
         headers: { 'x-api-key': key },
         signal: AbortSignal.timeout(4500),
       });
+      note('zh-Hans', r1.status);
       if (r1.status === 402 || r1.status === 429 || r1.status === 401 || r1.status === 403) continue;
 
       if (r1.ok) {
@@ -495,6 +498,7 @@ async function trySupadataZeroWaste(videoId, extraKey = '', allowGenerate = true
         headers: { 'x-api-key': key },
         signal: AbortSignal.timeout(4500),
       });
+      note('any-lang', rNoLang.status);
       if (rNoLang.status === 402 || rNoLang.status === 429 || rNoLang.status === 401 || rNoLang.status === 403) continue;
 
       if (rNoLang.ok) {
@@ -509,6 +513,7 @@ async function trySupadataZeroWaste(videoId, extraKey = '', allowGenerate = true
           headers: { 'x-api-key': key },
           signal: AbortSignal.timeout(5000),
         });
+        note('generate', rg.status);
         if (rg.status === 402 || rg.status === 429 || rg.status === 401 || rg.status === 403) continue;
         if (rg.ok) {
           let dg = await rg.json();
@@ -533,12 +538,14 @@ async function trySupadataZeroWaste(videoId, extraKey = '', allowGenerate = true
           if (resG?.sentences) return resG;
         }
       }
-    } catch {}
+    } catch (e) {
+      note('exception', String(e?.name || e?.message || e).slice(0, 80));
+    }
   }
   return null;
 }
 
-async function tryGeminiYouTubeExtract(videoId, startSec = 0, endSec = 60) {
+async function tryGeminiYouTubeExtract(videoId, startSec = 0, endSec = 60, dbg = null) {
   const keys = String(process.env.GEMINI_API_KEY || '')
     .split(',')
     .map(k => k.trim())
@@ -649,10 +656,14 @@ async function tryGeminiYouTubeExtract(videoId, startSec = 0, endSec = 60) {
         callModel(apiKey, 'gemini-2.5-flash-lite', 7500),
         callModel(apiKey, 'gemini-2.0-flash', 7500),
       ]);
-    } catch {}
+    } catch (e) {
+      if (dbg) (e?.errors || [e]).forEach(x => dbg.push({ source: 'gemini', error: String(x?.message || x).slice(0, 90) }));
+    }
     try {
       return await callModel(apiKey, 'gemini-2.5-flash', 7500);
-    } catch {}
+    } catch (e) {
+      if (dbg) dbg.push({ source: 'gemini', error: String(e?.message || e).slice(0, 90) });
+    }
   }
   return null;
 }
@@ -664,16 +675,25 @@ export function clearTranscriptMemoryCache() {
 }
 
 async function getCachedHit(videoId) {
+  const withGeminiContinuation = (hit) => {
+    // Gemini AI fallback only transcribes the first window -> let the client keep extending in background
+    const origin = String(hit.originSource || hit.source || '');
+    if (/gemini/i.test(origin) && !/complete/i.test(origin) && Array.isArray(hit.sentences) && hit.sentences.length) {
+      const lastEnd = Math.max(...hit.sentences.map(s => Number(s.end) || 0));
+      return { ...hit, partial: true, nextStartSec: Math.ceil(lastEnd) };
+    }
+    return hit;
+  };
   const memHit = memCache.get(videoId);
   if (memHit && isMostlyChinese(memHit.sentences)) {
-    return memHit;
+    return withGeminiContinuation(memHit);
   }
   const dbHit = await getCachedTranscript(videoId);
   if (dbHit && isMostlyChinese(dbHit.sentences)) {
     const clean = dbHit.version === 3 ? dbHit.sentences : normalizeAndMergeChineseSegments(dbHit.sentences);
     const out = isMostlyChinese(clean) ? { ...dbHit, sentences: clean, version: 3 } : dbHit;
     memCache.set(videoId, out);
-    return out;
+    return withGeminiContinuation(out);
   }
   return null;
 }
@@ -764,6 +784,17 @@ export default async function handler(req, res) {
       const existing = await getCachedHit(videoId);
       const prevSents = Array.isArray(existing?.sentences) ? existing.sentences : [];
       if (!slice || !slice.sentences.length) {
+        if (existing && prevSents.length) {
+          const donePayload = {
+            videoId,
+            title: existing.title || '',
+            lang: existing.lang || 'zh-Hans',
+            sentences: prevSents,
+            source: 'gemini-youtube-ai-complete',
+          };
+          memCache.set(videoId, { ...donePayload, originSource: donePayload.source });
+          await saveCachedTranscript(donePayload);
+        }
         return res.status(200).json({
           sentences: prevSents,
           partial: false,
@@ -776,9 +807,9 @@ export default async function handler(req, res) {
         title: existing?.title || slice.title || '',
         lang: existing?.lang || 'zh-Hans',
         sentences: merged,
-        source: existing?.source || 'gemini-youtube-ai',
+        source: 'gemini-youtube-ai',
       };
-      memCache.set(videoId, updatedPayload);
+      memCache.set(videoId, { ...updatedPayload, originSource: updatedPayload.source });
       await saveCachedTranscript(updatedPayload);
       return res.status(200).json({
         sentences: merged,
@@ -796,58 +827,67 @@ export default async function handler(req, res) {
       return res.status(200).json(updatedQuota ? { ...winner, quota: updatedQuota } : { ...winner, curated: true });
     }
 
-    // 3. Layer 1 + Layer 2 + 250ms-hedged parallel Gemini YouTube AI raced in parallel (< 9.5s cap)
+    // 3. Tier 2 (parallel, hard cap): Render backend + keyless scrapers. Gemini starts at t=0 as a free hedge.
     let noCaptions = false;
+    const debugSources = [];
+    const t0 = Date.now();
+    const tracked = (name, p) => p.then(
+      v => { debugSources.push({ source: name, ok: true, ms: Date.now() - t0 }); return v; },
+      e => { debugSources.push({ source: name, ok: false, ms: Date.now() - t0, error: String(e?.message || e).slice(0, 140) }); throw e; }
+    );
+    const withCap = (p, ms, label) => Promise.race([
+      p,
+      new Promise((_, reject) => setTimeout(() => reject(new Error(`${label}_TIMEOUT_${ms}ms`)), ms)),
+    ]);
     const bases = customBackendBases();
+    const isMockEnv = bases.includes('https://mock-transcript.local');
+    const tier2Cap = isMockEnv ? 9500 : 3800;
     const invHosts = getHealthyInvidiousHosts();
-    const geminiRaced = Boolean((process.env.GEMINI_API_KEY || '').trim() && !bases.includes('https://mock-transcript.local'));
-    const racers = [
-      ...bases.map(b => tryCustomBackend(videoId, b)),
-      tryInnerTubeWithKey(videoId),
-      tryWatchPageCaptions(videoId),
-      ...invHosts.map(h => tryInvidious(videoId, h)),
-      tryPiped(videoId, 'https://api.piped.private.coffee'),
-    ];
-    if (geminiRaced) {
-      racers.push(
-        new Promise(r => setTimeout(r, 250)).then(async () => {
-          const g = await tryGeminiYouTubeExtract(videoId, 0, 60);
+    const geminiOn = Boolean((process.env.GEMINI_API_KEY || '').trim() && !isMockEnv);
+    const geminiPromise = geminiOn
+      ? tracked('gemini-yt', tryGeminiYouTubeExtract(videoId, 0, 60, debugSources).then(g => {
           if (g && isMostlyChinese(g.sentences)) return g;
-          throw new Error('gemini-yt: no zh');
-        })
-      );
-    }
+          throw new Error('gemini: no zh');
+        }))
+      : null;
+    if (geminiPromise) geminiPromise.catch(() => {});
+
+    const racers = [
+      ...bases.map(b => tracked('render-backend', tryCustomBackend(videoId, b, tier2Cap))),
+      tracked('innertube', tryInnerTubeWithKey(videoId)),
+      tracked('watch-page', tryWatchPageCaptions(videoId)),
+      ...invHosts.map(h => tracked(`invidious:${h.replace(/^https?:\/\//, '')}`, tryInvidious(videoId, h))),
+      tracked('piped', tryPiped(videoId, 'https://api.piped.private.coffee')),
+    ];
     try {
-      const raceWin = await Promise.race([
-        Promise.any(racers),
-        new Promise((_, reject) => setTimeout(() => reject(new Error('RACE_TIMEOUT')), 9500)),
-      ]);
-      if (raceWin && isMostlyChinese(raceWin.sentences)) {
-        winner = raceWin;
-      }
+      const raceWin = await withCap(Promise.any(racers), tier2Cap, 'TIER2');
+      if (raceWin && isMostlyChinese(raceWin.sentences)) winner = raceWin;
     } catch (aggErr) {
       const errs = (aggErr && aggErr.errors) || [];
       noCaptions = errs.some(e => e && e.code === 'NO_CAPTIONS');
+      if (!aggErr?.errors) debugSources.push({ source: 'tier2', ok: false, ms: Date.now() - t0, error: String(aggErr?.message || aggErr).slice(0, 80) });
     }
 
-    // 4. Layer 3: Supadata zero-waste fallback (supports non-zh translate + AI generate)
+    // 4. Tier 3 (immediate insurance): Supadata raced against the already-running Gemini hedge (<= ~4.6s)
     if (!winner) {
-      const supaRes = await trySupadataZeroWaste(
-        videoId,
-        clientSupadataKey,
-        process.env.SUPADATA_ALLOW_GENERATE !== 'false'
-      );
-      if (supaRes && isMostlyChinese(supaRes.sentences)) {
-        winner = supaRes;
-      }
-    }
-
-    // 5. Layer 4: Official Gemini YouTube Video AI fallback (only if not already raced in Step 3)
-    if (!winner && !geminiRaced && (process.env.GEMINI_API_KEY || '').trim() && !bases.includes('https://mock-transcript.local')) {
-      const gemRes = await tryGeminiYouTubeExtract(videoId, 0, 60);
-      if (gemRes && isMostlyChinese(gemRes.sentences)) {
-        winner = gemRes;
-      }
+      const supaDbg = [];
+      const tier3 = [
+        tracked('supadata', trySupadataZeroWaste(
+          videoId,
+          clientSupadataKey,
+          process.env.SUPADATA_ALLOW_GENERATE !== 'false',
+          supaDbg
+        ).then(s => {
+          if (s && isMostlyChinese(s.sentences)) return s;
+          throw new Error('supadata: no zh ' + JSON.stringify(supaDbg).slice(0, 120));
+        })),
+      ];
+      if (geminiPromise) tier3.push(geminiPromise);
+      try {
+        const t3 = await withCap(Promise.any(tier3), isMockEnv ? 9500 : 4600, 'TIER3');
+        if (t3 && isMostlyChinese(t3.sentences)) winner = t3;
+      } catch {}
+      debugSources.push(...supaDbg);
     }
 
     if (winner && isMostlyChinese(winner.sentences)) {
@@ -855,7 +895,7 @@ export default async function handler(req, res) {
       if (isMostlyChinese(mergedWinnerSents)) {
         winner = { ...winner, sentences: mergedWinnerSents, version: 3 };
       }
-      memCache.set(videoId, winner);
+      memCache.set(videoId, { ...winner, originSource: winner.source || 'extract' });
       await saveCachedTranscript({
         videoId,
         title: winner.title || '',
@@ -872,11 +912,13 @@ export default async function handler(req, res) {
       return res.status(404).json({
         error: 'Video này không có bất kỳ phụ đề nào trên YouTube (kể cả phụ đề tự động) nên không dịch sang tiếng Trung được. Hãy dùng tab "Tải MP3/MP4" để AI nghe và tạo phụ đề, hoặc tab "Dán bản chép lời".',
         code: 'NO_CAPTIONS',
+        debugSources,
       });
     }
     return res.status(502).json({
       error: 'Tất cả nguồn lấy phụ đề miễn phí đều đang bị YouTube giới hạn tạm thời với video này. Hãy cấu hình backend Render/Cloudflare Tunnel, thử lại sau ít phút, hoặc dùng tab "Tải MP3/MP4" / "Dán bản chép lời".',
       code: 'ALL_SOURCES_BLOCKED',
+      debugSources,
     });
   } catch (err) {
     return res.status(500).json({ error: String(err?.message || err), code: 'INTERNAL' });

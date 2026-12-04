@@ -492,23 +492,80 @@ def fetch_via_transcript_api(video_id: str) -> tuple[str, list[dict]]:
     raise ValueError("Video không có phụ đề tiếng Trung hợp lệ (youtube-transcript-api)")
 
 
+def _cookie_file() -> Optional[str]:
+    """Decode YOUTUBE_COOKIES_B64 (Netscape cookies.txt base64) or YT_COOKIES_TXT once into /tmp."""
+    path = "/tmp/yt_cookies.txt"
+    if os.path.exists(path) and os.path.getsize(path) > 0:
+        return path
+    import base64
+
+    b64 = os.environ.get("YOUTUBE_COOKIES_B64", "").strip()
+    raw = ""
+    if b64:
+        try:
+            raw = base64.b64decode(b64).decode("utf-8", errors="ignore")
+        except Exception:
+            raw = ""
+    if not raw:
+        raw = os.environ.get("YT_COOKIES_TXT", "").strip()
+    if not raw:
+        return None
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(raw if raw.endswith("\n") else raw + "\n")
+    return path
+
+
+YTDLP_CLIENT_SETS = [
+    ["android", "ios"],
+    ["tv_embedded", "web_embedded"],
+    ["mweb", "web"],
+]
+
+
 def fetch_via_ytdlp(video_id: str) -> tuple[str, str, list[dict]]:
+    import http.cookiejar
     import requests
     from yt_dlp import YoutubeDL
 
-    opts = {"quiet": True, "no_warnings": True, "skip_download": True, "noplaylist": True}
     proxy = os.environ.get("YT_PROXY_URL", "").strip()
-    if proxy:
-        opts["proxy"] = proxy
-    cookies_txt = os.environ.get("YT_COOKIES_TXT", "").strip()
-    if cookies_txt:
-        cookie_file = "/tmp/yt_cookies.txt"
-        with open(cookie_file, "w", encoding="utf-8") as f:
-            f.write(cookies_txt)
-        opts["cookiefile"] = cookie_file
+    cookie_file = _cookie_file()
+    info = None
+    last_err: Exception = ValueError("yt-dlp: no client succeeded")
+    for clients in YTDLP_CLIENT_SETS:
+        opts = {
+            "quiet": True,
+            "no_warnings": True,
+            "skip_download": True,
+            "noplaylist": True,
+            "socket_timeout": 8,
+            "extractor_args": {"youtube": {"player_client": clients}},
+        }
+        if proxy:
+            opts["proxy"] = proxy
+        if cookie_file:
+            opts["cookiefile"] = cookie_file
+        try:
+            with YoutubeDL(opts) as ydl:
+                info = ydl.extract_info(f"https://www.youtube.com/watch?v={video_id}", download=False)
+            if info:
+                break
+        except Exception as e:  # rotate to next client set
+            last_err = e
+            continue
+    if not info:
+        raise last_err
 
-    with YoutubeDL(opts) as ydl:
-        info = ydl.extract_info(f"https://www.youtube.com/watch?v={video_id}", download=False)
+    session = requests.Session()
+    session.headers["User-Agent"] = "Mozilla/5.0"
+    if proxy:
+        session.proxies = {"http": proxy, "https": proxy}
+    if cookie_file:
+        try:
+            jar = http.cookiejar.MozillaCookieJar(cookie_file)
+            jar.load(ignore_discard=True, ignore_expires=True)
+            session.cookies = jar  # type: ignore[assignment]
+        except Exception:
+            pass
 
     title = info.get("title", "") or ""
     subs = info.get("subtitles") or {}
@@ -540,7 +597,7 @@ def fetch_via_ytdlp(video_id: str) -> tuple[str, str, list[dict]]:
             raw_url,
         ]
         for try_url in urls_to_try:
-            r = requests.get(try_url, timeout=20, headers={"User-Agent": "Mozilla/5.0"})
+            r = session.get(try_url, timeout=15)
             if not r.ok or len(r.text) < 10:
                 continue
             sents = _parse_ttml_or_vtt(r.text)
@@ -599,18 +656,34 @@ def extract_zh_transcript(video_id: str) -> dict:
     sentences: Optional[list[dict]] = None
     source = ""
 
-    try:
-        lang, sentences = fetch_via_transcript_api(video_id)
-        source = "render-transcript-api"
-    except Exception as exc:
-        errors.append(f"transcript-api: {exc}")
+    # Run both extractors concurrently; first valid Chinese result wins (yt-dlp uses cookies/proxy if set).
+    from concurrent.futures import ThreadPoolExecutor, as_completed
 
-    if not sentences:
-        try:
-            title, lang, sentences = fetch_via_ytdlp(video_id)
-            source = "render-yt-dlp"
-        except Exception as exc:
-            errors.append(f"yt-dlp: {exc}")
+    pool = ThreadPoolExecutor(max_workers=2)
+    futs = {
+        pool.submit(fetch_via_transcript_api, video_id): "render-transcript-api",
+        pool.submit(fetch_via_ytdlp, video_id): "render-yt-dlp",
+    }
+    try:
+        for fut in as_completed(futs, timeout=25):
+            name = futs[fut]
+            try:
+                res = fut.result()
+            except Exception as exc:
+                errors.append(f"{name}: {str(exc)[:200]}")
+                continue
+            if name == "render-yt-dlp":
+                title, lang, cand = res
+            else:
+                lang, cand = res
+            if cand and is_mostly_chinese(cand):
+                sentences = cand
+                source = name
+                break
+    except Exception as exc:
+        errors.append(f"timeout: {exc}")
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
 
     if not sentences or not is_mostly_chinese(sentences):
         raise RuntimeError(" | ".join(errors) or "Không tìm thấy phụ đề tiếng Trung")
